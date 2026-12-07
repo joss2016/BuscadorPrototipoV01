@@ -1,0 +1,23 @@
+
+# Archivos con credenciales
+.env
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+
+# Entornos virtuales
+venv/
+.venv/
+
+# Archivos temporales
+*.log
+
+
+
+#Instrucciones Iniciales anteriores
+#.venv/
+#__pycache__/
+#.pytest_cache/
+#.env
+#*.pyc
