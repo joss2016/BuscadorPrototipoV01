@@ -1,0 +1,104 @@
+{#
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+ARCHIVO: apps/web/templates/fragmento_resultado.html
+VERSIÓN: 1.0
+FECHA: 08/12/2026
+
+DESCRIPCIÓN:
+    Fragmento reutilizable que representa un resultado dentro de
+    cualquiera de las tres columnas de métodos de búsqueda.
+
+    Se incluye desde busqueda.html con:
+        {% include "fragmento_resultado.html" with context %}
+
+VARIABLES RECIBIDAS (desde el bucle de la plantilla padre):
+    resultado: diccionario con id_documento, titulo, autor, anio,
+               puntaje y relevancia (juicio previo del usuario).
+
+COMPORTAMIENTO:
+    - El título es un enlace que abre el detalle en una pestaña nueva.
+    - El selector de relevancia va de 1 a 10.
+    - El botón "Guardar" envía la evaluación al servidor (pendiente de
+      conectar en la siguiente entrega; ver static/js/app.js).
+===============================================================================
+#}
+
+<article class="tarjeta-resultado">
+
+    {# ----------------------------------------------------------------
+       TÍTULO: enlace al detalle en una pestaña nueva.
+       ---------------------------------------------------------------- #}
+    <h4 class="titulo-resultado">
+
+        <a
+            href="{{ url_for('busqueda.detalle_documento', id_documento=resultado.id_documento) }}"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            {{ resultado.titulo }}
+        </a>
+
+    </h4>
+
+    {# ----------------------------------------------------------------
+       AUTOR Y AÑO.
+       ---------------------------------------------------------------- #}
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            {{ resultado.autor or "Autor no registrado" }}
+        </span>
+
+        <span class="dato-anio">
+            {{ resultado.anio or "Año no registrado" }}
+        </span>
+
+    </p>
+
+    {# ----------------------------------------------------------------
+       PUNTAJE DEL MÉTODO (cuando esté disponible).
+       ---------------------------------------------------------------- #}
+    {% if resultado.puntaje is defined and resultado.puntaje is not none %}
+
+    <p class="puntaje-resultado">
+        Puntaje: <strong>{{ "%.4f"|format(resultado.puntaje) }}</strong>
+    </p>
+
+    {% endif %}
+
+    {# ----------------------------------------------------------------
+       EVALUACIÓN DE RELEVANCIA (escala 1 a 10).
+       ---------------------------------------------------------------- #}
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-{{ resultado.id_documento }}">
+            Relevancia
+        </label>
+
+        <input
+            type="range"
+            id="relevancia-{{ resultado.id_documento }}"
+            min="1"
+            max="10"
+            step="1"
+            value="{{ resultado.relevancia or 5 }}"
+            class="control-relevancia"
+            data-id-documento="{{ resultado.id_documento }}"
+        >
+
+        <output class="valor-relevancia">
+            {{ resultado.relevancia or 5 }}
+        </output>
+
+        <button
+            type="button"
+            class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="{{ resultado.id_documento }}"
+        >
+            Guardar
+        </button>
+
+    </div>
+
+</article>

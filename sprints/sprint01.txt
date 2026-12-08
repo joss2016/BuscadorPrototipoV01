@@ -1,0 +1,297 @@
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+SISTEMA: Comparación de los métodos Booleano, TF-IDF y BM25
+TESIS: Evaluación comparativa de los métodos Booleano, TF-IDF y BM25 para
+       la búsqueda de trabajos de grado de la Carrera de Informática
+       de la UMSA
+
+REGISTRO DE SPRINTS
+===============================================================  ============
+SPRINT N°:        01
+FECHA DE INICIO:  08/12/2026
+HORA DE INICIO:   (sesión de desarrollo)
+FECHA DE CIERRE:  08/12/2026
+HORA DE CIERRE:   (sesión de desarrollo)
+METODOLOGÍA:      Scrum (sprint 01 = incremento base)
+===============================================================  ============
+
+------------------------------------------------------------------------------
+1. OBJETIVO DEL SPRINT
+------------------------------------------------------------------------------
+
+Dejar preparada la infraestructura del prototipo sobre la que se construirán
+los tres motores de búsqueda:
+
+    - Base de datos con las tablas de usuarios, consultas, resultados,
+      juicios de relevancia y métricas.
+    - Capa web MVC en Flask funcional y accesible por URL.
+    - Registro de usuarios, con anonimización automática.
+    - Interfaz de búsqueda con las tres columnas de métodos.
+    - Página de detalle de un trabajo de grado.
+
+Al final del sprint el prototipo debía arrancar, responder por URL y
+mostrar la interfaz, aunque las búsquedas todavía no devolvieran resultados.
+
+------------------------------------------------------------------------------
+2. DECISIONES DE DISEÑO Y TECNOLOGÍA
+------------------------------------------------------------------------------
+
+2.1. Tecnología elegida
+
+    Backend          Python 3.12 + Flask 3.1
+    Vistas           Jinja2 (plantillas HTML renderizadas en servidor)
+    Estilos          CSS propio (sin frameworks, funciona sin Internet)
+    Base de datos    PostgreSQL 16.2 + psycopg 3
+    PDF              PyMuPDF 2.1
+    Servidor web     waitress 3.0 (multihilo, accesible en red)
+
+    Se descartaron Django (por tiempo), React/Vue (dos lenguajes y una API
+    en medio, sin beneficio para el objetivo de la tesis) y Streamlit
+    (no permite MVC ni usuarios concurrentes con estado independiente).
+
+2.2. Arquitectura MVC
+
+    MODELO       apps/db.py, apps/usuarios/, apps/documentos/
+    CONTROLADOR  apps/web/routes_*.py
+    VISTA        apps/web/templates/, static/css, static/js
+
+2.3. Usuarios anónimos
+
+    Requisito del cliente: los datos personales (nombre, correo, celular)
+    son OPCIONALES. Si el usuario no proporciona ninguno, se registra como
+    ANONIMO con identificador secuencial anonimo001, anonimo002, ...
+
+    DECISIÓN: los identificadores se generan con una SECUENCIA de
+    PostgreSQL (seq_usuarios_anonimos), no con MAX(id)+1. La secuencia es
+    atómica, por lo que dos usuarios que se conectan simultáneamente nunca
+    reciben el mismo número. La secuencia no reutiliza números de anónimos
+    eliminados, para no confundir las evaluaciones de un usuario con otro.
+
+    En todos los casos se registra la fecha y hora de ingreso.
+
+2.4. Estructura del juicio de relevancia
+
+    DECISIÓN: el juicio se guarda por (consulta, documento, usuario), NO
+    por (consulta, método, documento).
+
+    Justificación: un documento es relevante o no para una consulta, con
+    independencia del método que lo haya devuelto. Si el juicio se guardara
+    por método, el recall de cada método se calcularía contra un conjunto
+    de referencia distinto y los métodos no serían comparables.
+
+    Se registra el método observado solo para análisis de sesgo del
+    evaluador, no para las métricas.
+
+2.5. Definición operativa del universo relevante
+
+    Como el repositorio es finito, el recall necesita saber cuántos
+    documentos son relevantes en total. El prototipo usa:
+
+        relevantes_totales = documentos con juicio >= umbral_relevancia
+
+    con umbral configurable por consulta (por defecto 7, escala 1 a 10).
+
+    Esta definición debe documentarse en la metodología de la tesis porque
+    afecta directamente el cálculo del recall.
+
+------------------------------------------------------------------------------
+3. ARCHIVOS CREADOS EN ESTE SPRINT
+------------------------------------------------------------------------------
+
+3.1. Base de datos
+
+    database/05_tablas_usuarios_y_busquedas.sql
+        Crea las tablas usuarios, sesiones_usuario, consultas,
+        resultados_busqueda, juicios_relevancia y metricas_evaluacion.
+        Crea la secuencia de anónimos y la vista
+        vista_resultados_con_juicio.
+
+3.2. Acceso a datos
+
+    apps/db.py
+        Gestor de contexto conexion_bd() que abre, confirma o revierte y
+        cierra la conexión.
+
+    apps/usuarios/__init__.py
+    apps/usuarios/repositorio_usuarios.py
+        validar_datos_registro(): validación de los campos opcionales.
+        determinar_tipo_usuario(): REGISTRADO o ANONIMO.
+        registrar_usuario(): inserta el usuario con anonimización.
+        obtener_usuario(), iniciar_sesion(), finalizar_sesion(),
+        registrar_consulta_de_usuario().
+
+    apps/documentos/repositorio_documentos.py (versión 1.0 del sprint)
+        Lectura de documentos: contar_documentos(), obtener_documentos(),
+        obtener_documento_detalle().
+
+3.3. Capa web
+
+    apps/web/__init__.py
+    apps/web/app.py
+        crear_aplicacion(): fábrica de Flask, carga de .env, registro de
+        blueprints, identificación del usuario por cookie de sesión.
+    apps/web/routes_usuarios.py
+        GET/POST /ingreso, GET /salir.
+    apps/web/routes_busqueda.py
+        GET /, GET/POST /busqueda, GET /documento/<id>.
+
+3.4. Vistas
+
+    apps/web/templates/base.html
+        Plantilla base: cabecera, mensajes flash, pie.
+    apps/web/templates/ingreso.html
+        Formulario de ingreso con los tres campos opcionales.
+    apps/web/templates/busqueda.html
+        Formulario de consulta y tres columnas de resultados.
+    apps/web/templates/fragmento_resultado.html
+        Tarjeta de resultado reutilizable en las tres columnas.
+    apps/web/templates/detalle.html
+        Detalle del trabajo con autor, tutor, asesor, revisor, año,
+        resumen, palabras clave, evaluador de relevancia y acciones.
+
+    static/css/estilos.css       Hoja de estilos completa.
+    static/js/app.js             Comportamiento mínimo (relevancia).
+    static/favicon.svg           Icono del prototipo.
+
+3.5. Lanzamiento y herramientas
+
+    run_server.py
+        Servidor waitress en 0.0.0.0, imprime la IP de red para que otros
+        dispositivos se conecten.
+
+    tools/ejecutar_sql.py
+        Ejecuta un .sql contra la base configurada en .env.
+    tools/probar_usuarios.py
+    tools/probar_web.py
+    tools/probar_detalle.py
+    tools/quitar_unicidad_nombre.py
+    tools/documento_ql.py
+    tools/qa_visual.mjs, tools/qa_detalle.mjs
+
+3.6. Configuración
+
+    requirements.txt      Reescrito en UTF-8 (estaba en UTF-16 con BOM) y
+                          se agregaron Flask, Jinja2, Werkzeug y waitress.
+    .env / .env.example   Se agregó SECRET_KEY.
+    .gitignore            Se agregaron storage/, qa_*.png, qa_*.html,
+                          .pytest_cache/.
+
+------------------------------------------------------------------------------
+4. PRUEBAS REALIZADAS Y RESULTADOS
+------------------------------------------------------------------------------
+
+4.1. Base de datos
+    - Script 05 ejecutado contra PostgreSQL 16.2: 6 tablas y 1 vista
+      creadas correctamente.
+    - Secuencia de anónimos verificada: dos anónimos consecutivos reciben
+      identificadores distintos.
+
+4.2. Registro de usuarios (tools/probar_usuarios.py)
+    - Registro sin datos -> ANONIMO.
+    - Segundo registro sin datos -> anonimo002 (distinto del primero).
+    - Registro con datos -> REGISTRADO.
+    - Correo inválido rechazado.
+    - Celular de menos de 6 dígitos rechazado.
+    - Sesión creada con IP y navegador.
+    - Todas las aserciones se cumplieron.
+
+4.3. Aplicación web (tools/probar_web.py)
+    1. GET / redirige a /ingreso.
+    2. /ingreso renderiza el formulario y la nota de campos opcionales.
+    3. POST /ingreso sin datos crea un usuario anónimo.
+    4. /busqueda renderiza el formulario.
+    5. POST /busqueda muestra las tres columnas.
+    6. Usuario y sesión registrados con fecha y hora.
+    7. POST /ingreso con datos crea un usuario REGISTRADO.
+    8. Correo inválido devuelve 400.
+    Resultado: 8/8 pruebas superadas.
+
+4.4. Verificación visual en navegador (headless)
+    - Ingreso, búsqueda y detalle revisados mediante capturas.
+    - 0 errores de consola, 0 peticiones fallidas.
+
+------------------------------------------------------------------------------
+5. DEFECTOS ENCONTRADOS Y CORREGIDOS
+------------------------------------------------------------------------------
+
+5.1. Nombre visible duplicado provocaba error 500
+
+    Síntoma: dos usuarios con el mismo nombre completo rompían el ingreso.
+    Causa: la tabla usuarios tenía UNIQUE(nombre_visible).
+    Corrección: se eliminó la restricción. Varios usuarios pueden llamarse
+    igual; solo los identificadores anónimos son únicos, y la secuencia ya
+    lo garantiza. Se creó un índice no único sobre nombre_visible.
+    Archivos: database/05_tablas_usuarios_y_busquedas.sql,
+              tools/quitar_unicidad_nombre.py
+
+5.2. SECRET_KEY leída antes de cargar el .env
+
+    Síntoma: la clave secreta nunca se leía del archivo de configuración.
+    Causa: load_dotenv() se ejecutaba después de os.getenv().
+    Corrección: se movió la carga del .env a las importaciones del módulo.
+    Archivo: apps/web/app.py
+
+5.3. Cabecera sin espacio entre "Usuario:" y el nombre
+
+    Síntoma: se mostraba "Usuario:Estudiante QA".
+    Causa: los modificadores {%- y -%} de Jinja2 eliminaban el espacio.
+    Corrección: se reemplazó el bloque if por una expresión condicional y
+    se conservó el espacio entre la etiqueta y el nombre.
+    Archivo: apps/web/templates/base.html
+
+    IMPORTANTE: este defecto NO lo detectaron las pruebas de HTML; se
+    detectó únicamente al mirar la captura de pantalla. Es evidencia de
+    que la verificación visual es necesaria.
+
+5.4. requirements.txt ilegible por codificación
+
+    Síntoma: el archivo estaba guardado en UTF-16 con BOM.
+    Corrección: reescritura en UTF-8 y actualización de dependencias.
+
+5.5. 404 recurrente en el navegador
+
+    Causa: el navegador solicitaba /favicon.ico.
+    Corrección: se agregó static/favicon.svg y su enlace en base.html.
+
+------------------------------------------------------------------------------
+6. OBSERVACIONES PARA LA TESIS
+------------------------------------------------------------------------------
+
+- El prototipo separa explícitamente los valores ORIGINALES y NORMALIZADOS
+  de cada campo bibliográfico. Esta decisión permite mostrar al usuario el
+  dato tal como aparece en la carátula y, al mismo tiempo, indexar una
+  representación uniforme para los tres motores.
+
+- La comparación entre métodos exige que los tres usen el mismo texto, el
+  mismo preprocesamiento y el mismo límite de resultados. Cualquier
+  diferencia en estas condiciones invalidaría la comparación de métricas.
+
+- El registro de la fecha y hora de ingreso, y el de cada consulta, permite
+  medir el esfuerzo de evaluación de los usuarios y describirlo en el
+  capítulo de resultados.
+
+------------------------------------------------------------------------------
+7. PENDIENTE PARA EL SIGUIENTE SPRINT
+------------------------------------------------------------------------------
+
+- Implementar los tres motores de búsqueda.
+- Construir el campo texto_busqueda_combinado y los valores normalizados
+  al guardar un documento.
+- Implementar el módulo de carga de trabajos de grado con precarga desde PDF.
+- Registrar consultas y resultados en la base de datos.
+- Calcular precisión, recall y F1.
+
+------------------------------------------------------------------------------
+8. ESTADO AL CIERRE DEL SPRINT
+------------------------------------------------------------------------------
+
+    Infraestructura web ................ COMPLETADA Y VERIFICADA
+    Registro de usuarios ............... COMPLETADA Y VERIFICADA
+    Tablas de evaluación ............... COMPLETADAS Y VERIFICADAS
+    Motores de búsqueda ................ PENDIENTE
+    Módulo de carga de trabajos ........ PENDIENTE
+    Métricas y estadística ............. PENDIENTE
+
+===============================================================================
+FIN DEL REGISTRO DEL SPRINT 01
+===============================================================================

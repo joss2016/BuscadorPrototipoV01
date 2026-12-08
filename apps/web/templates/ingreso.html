@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{#
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+ARCHIVO: apps/web/templates/ingreso.html
+VERSIÓN: 1.0
+FECHA: 08/12/2026
+
+DESCRIPCIÓN:
+    Formulario de ingreso del usuario.
+
+    Los tres datos personales son OPCIONALES:
+        nombre_completo, correo_electronico, numero_celular
+
+    Si el usuario no completa ninguno, el sistema lo registra con un
+    identificador anónimo secuencial (anonimo001, anonimo002, ...).
+
+    En ambos casos se guarda en la base de datos la fecha y hora de
+    ingreso, y se crea una sesión de usuario.
+
+VARIABLES RECIBIDAS:
+    errores: lista de mensajes de validación.
+    datos:   valores ingresados, para conservarlos si hay errores.
+===============================================================================
+#}
+
+{% block titulo %}Ingreso - {{ nombre_aplicacion }}{% endblock %}
+
+{% block contenido %}
+
+<section class="panel panel-ingreso">
+
+    <h1 class="titulo-pagina">
+        Bienvenido al prototipo
+    </h1>
+
+    <p class="texto-introduccion">
+        Este prototipo permite buscar trabajos de grado de la Carrera de
+        Informática de la UMSA con tres métodos de recuperación de
+        información: <strong>Booleano</strong>,
+        <strong>TF-IDF</strong> y <strong>BM25</strong>.
+    </p>
+
+    <p class="texto-introduccion">
+        Para registrar sus evaluaciones de relevancia, indique su nombre,
+        correo o celular. <strong>Todos los datos son opcionales:</strong>
+        si prefiere no registrarlos, ingresará como usuario anónimo
+        (anonimo001, anonimo002, ...).
+    </p>
+
+    {# ----------------------------------------------------------------
+       Mensajes de error de validación.
+       ---------------------------------------------------------------- #}
+    {% if errores %}
+
+    <div class="mensaje mensaje-error">
+
+        <ul class="lista-errores">
+
+            {% for error in errores %}
+
+            <li>{{ error }}</li>
+
+            {% endfor %}
+
+        </ul>
+
+    </div>
+
+    {% endif %}
+
+    {# ----------------------------------------------------------------
+       Formulario de registro.
+       ---------------------------------------------------------------- #}
+    <form method="POST" action="{{ url_for('usuarios.ingreso') }}" class="formulario">
+
+        <div class="campo-formulario">
+
+            <label for="nombre_completo">
+                Nombre completo <span class="campo-opcional">(opcional)</span>
+            </label>
+
+            <input
+                type="text"
+                id="nombre_completo"
+                name="nombre_completo"
+                maxlength="200"
+                autocomplete="name"
+                placeholder="Ejemplo: Juan Pérez López"
+                value="{{ datos.get('nombre_completo', '') }}"
+            >
+
+        </div>
+
+        <div class="campo-formulario">
+
+            <label for="correo_electronico">
+                Correo electrónico <span class="campo-opcional">(opcional)</span>
+            </label>
+
+            <input
+                type="email"
+                id="correo_electronico"
+                name="correo_electronico"
+                maxlength="200"
+                autocomplete="email"
+                placeholder="Ejemplo: juan.perez@umsa.bo"
+                value="{{ datos.get('correo_electronico', '') }}"
+            >
+
+        </div>
+
+        <div class="campo-formulario">
+
+            <label for="numero_celular">
+                Número de celular <span class="campo-opcional">(opcional)</span>
+            </label>
+
+            <input
+                type="tel"
+                id="numero_celular"
+                name="numero_celular"
+                maxlength="30"
+                autocomplete="tel"
+                placeholder="Ejemplo: 71234567"
+                value="{{ datos.get('numero_celular', '') }}"
+            >
+
+        </div>
+
+        <div class="acciones-formulario">
+
+            <button type="submit" class="boton boton-primario">
+                Ingresar al prototipo
+            </button>
+
+            <span class="texto-ayuda">
+                Si deja los campos vacíos, ingresará como usuario anónimo.
+            </span>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+{#
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+ARCHIVO: apps/web/templates/base.html
+VERSIÓN: 1.0
+FECHA: 08/12/2026
+
+DESCRIPCIÓN:
+    Plantilla base del prototipo. Define la estructura común de todas
+    las páginas (cabecera, navegación, mensajes y pie) y los bloques
+    que cada vista completa:
+
+        {% block titulo %}   Título de la pestaña del navegador.
+        {% block contenido %} Contenido principal de la página.
+
+    Todas las demás plantillas heredan de esta mediante {% extends %}.
+===============================================================================
+#}
+<html lang="es">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {% block titulo %}{{ nombre_aplicacion }}{% endblock %}
+    </title>
+
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
+
+</head>
+<body>
+
+    {# =====================================================================
+       CABECERA: nombre del prototipo e identificación del usuario.
+       ===================================================================== #}
+    <header class="cabecera">
+
+        <div class="cabecera-contenido">
+
+            <a class="cabecera-titulo" href="{{ url_for('busqueda.inicio') }}">
+                Búsqueda de Trabajos de Grado
+                <span class="cabecera-subtitulo">
+                    Comparación: Booleano | TF-IDF | BM25
+                </span>
+            </a>
+
+            {% if usuario_actual %}
+            <nav class="cabecera-menu">
+
+                {# Opciones principales del prototipo. #}
+                <a class="enlace-menu" href="{{ url_for('busqueda.pagina_busqueda') }}">
+                    Buscar
+                </a>
+
+                <a class="enlace-menu" href="{{ url_for('documentos.lista') }}">
+                    Trabajos
+                </a>
+
+                {# Acción principal: registrar un trabajo de grado. #}
+                <a class="boton boton-agregar" href="{{ url_for('documentos.nuevo') }}">
+                    + Agregar trabajo
+                </a>
+
+            </nav>
+
+            <nav class="cabecera-usuario">
+
+                <span class="usuario-identificador">
+                    {{- 'Usuario anónimo' if usuario_actual.tipo_usuario == 'ANONIMO' else 'Usuario' }}:
+                    <strong>{{ usuario_actual.nombre_visible }}</strong>
+                </span>
+
+                <a class="enlace-salir" href="{{ url_for('usuarios.salir') }}">
+                    Salir
+                </a>
+
+            </nav>
+            {% endif %}
+
+        </div>
+
+    </header>
+
+    {# =====================================================================
+       MENSAJES FLASH: avisos del servidor (por ejemplo, ingreso anónimo).
+       ===================================================================== #}
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+
+        {% if mensajes %}
+
+        <div class="contenedor-mensajes">
+
+            {% for categoria, mensaje in mensajes %}
+
+            <div class="mensaje mensaje-{{ categoria }}">
+                {{ mensaje }}
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% endif %}
+
+    {% endwith %}
+
+    {# =====================================================================
+       CONTENIDO PRINCIPAL de cada página.
+       ===================================================================== #}
+    <main class="contenido">
+
+        {% block contenido %}{% endblock %}
+
+    </main>
+
+    {# =====================================================================
+       PIE DE PÁGINA.
+       ===================================================================== #}
+    <footer class="pie">
+
+        <p>
+            Prototipo de tesis &mdash;
+            Evaluación comparativa de los métodos Booleano, TF-IDF y BM25.
+        </p>
+
+        <p class="pie-detalle">
+            Carrera de Informática &mdash; Universidad Mayor de San Andrés
+        </p>
+
+    </footer>
+
+    {% block scripts %}
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% endblock %}
+
+</body>
+</html>

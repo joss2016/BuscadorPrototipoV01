@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+{#
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+ARCHIVO: apps/web/templates/busqueda.html
+VERSIÓN: 1.0
+FECHA: 08/12/2026
+
+DESCRIPCIÓN:
+Página central del prototipo.
+
+Presenta:
+1. El formulario de consulta.
+2. Los resultados en tres columnas independientes:
+Columna 1: método Booleano.
+Columna 2: método TF-IDF.
+Columna 3: método BM25.
+
+Cada resultado muestra título, autor y año, junto con un selector
+de relevancia de 1 a 10. Al hacer clic en el título se abre el
+detalle del documento en otra pestaña del navegador.
+
+VARIABLES RECIBIDAS:
+consulta: texto escrito por el usuario.
+resultados: diccionario { "BOOLEANO": [], "TFIDF": [], "BM25": [] }.
+busqueda_realizada: indica si el usuario ya envió una consulta.
+total_documentos: cantidad de documentos en el repositorio.
+
+NOTA:
+La lista de resultados de cada método tiene la siguiente estructura
+(cuando los motores estén implementados):
+
+{
+"id_documento": 1,
+"titulo": "...",
+"autor": "...",
+"anio": 2024,
+"puntaje": 0.85,
+"relevancia": None, # juicio previo del usuario, si existe
+}
+===============================================================================
+#}
+
+{% block titulo %}Búsqueda - {{ nombre_aplicacion }}{% endblock %}
+
+{% block contenido %}
+
+{# =====================================================================
+FORMULARIO DE CONSULTA
+===================================================================== #}
+<section class="panel panel-consulta">
+
+    <h1 class="titulo-pagina">
+        Búsqueda en el repositorio de trabajos de grado
+    </h1>
+
+    <p class="texto-introduccion">
+        Escriba su criterio de búsqueda. La consulta se ejecutará con los
+        tres métodos y los resultados se mostrarán en columnas separadas
+        para que pueda compararlos.
+    </p>
+
+    <form method="POST" action="{{ url_for('busqueda.pagina_busqueda') }}" class="formulario formulario-consulta">
+
+        <div class="campo-formulario campo-consulta">
+
+            <label for="consulta">
+                Criterio de búsqueda
+            </label>
+
+            <input type="text" id="consulta" name="consulta" maxlength="300" required autofocus
+                placeholder="Ejemplo: sistemas de información geográfica" value="{{ consulta }}">
+
+        </div>
+
+        <div class="acciones-formulario">
+
+            <div class="campo-operador">
+                <label for="operador">Operador booleano por defecto</label>
+
+                <select id="operador" name="operador">
+                    <option value="OR"
+                        {% if not operador or operador == 'OR' %}selected{% endif %}>
+                        OR (cualquier término)
+                    </option>
+                    <option value="AND"
+                        {% if operador == 'AND' %}selected{% endif %}>
+                        AND (todos los términos)
+                    </option>
+                </select>
+            </div>
+
+            <button type="submit" class="boton boton-primario">
+                Buscar con los 3 métodos
+            </button>
+
+        </div>
+
+    </form>
+
+    <p class="texto-repositorio">
+        Documentos disponibles en el repositorio:
+        <strong>{{ total_documentos }}</strong>
+
+        {% if total_documentos %}
+            &nbsp;|&nbsp; Cada método devuelve hasta 10 resultados.
+        {% endif %}
+    </p>
+
+</section>
+
+{# =====================================================================
+RESULTADOS EN TRES COLUMNAS
+===================================================================== #}
+{% if busqueda_realizada %}
+
+<section class="seccion-resultados">
+
+    <h2 class="titulo-resultados">
+        Resultados para: <span class="consulta-resaltada">"{{ consulta }}"</span>
+    </h2>
+
+    {% if total_documentos == 0 %}
+
+    <div class="mensaje mensaje-informacion">
+        El repositorio todavía no contiene documentos registrados.
+        Registre trabajos de grado para poder realizar búsquedas y
+        evaluar la relevancia de los resultados.
+    </div>
+
+    {% elif ejecucion %}
+
+    <p class="resumen-ejecucion">
+        {{ ejecucion.total_documentos }} documentos indexados.
+        Tiempos de ejecución:
+        Booleano {{ "%.4f"|format(ejecucion.tiempos.BOOLEANO) }} s,
+        TF-IDF {{ "%.4f"|format(ejecucion.tiempos.TFIDF) }} s,
+        BM25 {{ "%.4f"|format(ejecucion.tiempos.BM25) }} s &mdash;
+        construcción del índice: {{ "%.4f"|format(ejecucion.tiempos.indexacion) }} s.
+    </p>
+
+    {% endif %}
+
+    <div class="columnas-resultados">
+
+        {# =============================================================
+        COLUMNA 1: MÉTODO BOOLEANO
+        ============================================================= #}
+        <div class="columna-resultados columna-booleano">
+
+            <h3 class="titulo-columna">
+                Método Booleano
+                <span class="contador-columna">
+                    {{ resultados["BOOLEANO"]|length }} resultado{{ "" if resultados["BOOLEANO"]|length == 1 else "s" }}
+                </span>
+            </h3>
+
+            {% set lista = resultados["BOOLEANO"] %}
+
+            {% if lista %}
+
+            {% for resultado in lista %}
+            {% include "fragmento_resultado.html" with context %}
+            {% endfor %}
+
+            {% else %}
+
+            <p class="mensaje-columna-vacia">
+                Sin resultados para este método.
+            </p>
+
+            {% endif %}
+
+        </div>
+
+        {# =============================================================
+        COLUMNA 2: MÉTODO TF-IDF
+        ============================================================= #}
+        <div class="columna-resultados columna-tfidf">
+
+            <h3 class="titulo-columna">
+                Método TF-IDF
+                <span class="contador-columna">
+                    {{ resultados["TFIDF"]|length }} resultado{{ "" if resultados["TFIDF"]|length == 1 else "s" }}
+                </span>
+            </h3>
+
+            {% set lista = resultados["TFIDF"] %}
+
+            {% if lista %}
+
+            {% for resultado in lista %}
+            {% include "fragmento_resultado.html" with context %}
+            {% endfor %}
+
+            {% else %}
+
+            <p class="mensaje-columna-vacia">
+                Sin resultados para este método.
+            </p>
+
+            {% endif %}
+
+        </div>
+
+        {# =============================================================
+        COLUMNA 3: MÉTODO BM25
+        ============================================================= #}
+        <div class="columna-resultados columna-bm25">
+
+            <h3 class="titulo-columna">
+                Método BM25
+                <span class="contador-columna">
+                    {{ resultados["BM25"]|length }} resultado{{ "" if resultados["BM25"]|length == 1 else "s" }}
+                </span>
+            </h3>
+
+            {% set lista = resultados["BM25"] %}
+
+            {% if lista %}
+
+            {% for resultado in lista %}
+            {% include "fragmento_resultado.html" with context %}
+            {% endfor %}
+
+            {% else %}
+
+            <p class="mensaje-columna-vacia">
+                Sin resultados para este método.
+            </p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</section>
+
+{% else %}
+
+{# =====================================================================
+ESTADO INICIAL: todavía no se realizó una consulta.
+===================================================================== #}
+<section class="panel panel-inicial">
+
+    <p class="texto-introduccion">
+        Ingrese un criterio de búsqueda para comenzar. Los resultados
+        aparecerán en tres columnas, una por cada método de recuperación.
+    </p>
+
+    <p class="texto-ayuda">
+        Podrá evaluar la relevancia de cada trabajo (escala de 1 a 10)
+        y abrir su detalle haciendo clic en el título.
+    </p>
+
+</section>
+
+{% endif %}
+
+{% endblock %}

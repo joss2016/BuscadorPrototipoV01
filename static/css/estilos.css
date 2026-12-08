@@ -1,0 +1,1374 @@
+/*
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+ARCHIVO: static/css/estilos.css
+VERSIÓN: 1.0
+FECHA: 08/12/2026
+
+DESCRIPCIÓN:
+    Hoja de estilos del prototipo.
+
+    La hoja está organizada por secciones para facilitar su lectura
+    y mantenimiento:
+
+        1. Variables y estilos generales.
+        2. Cabecera y pie de página.
+        3. Mensajes y avisos.
+        4. Paneles y títulos.
+        5. Formularios y botones.
+        6. Página de búsqueda y columnas de resultados.
+        7. Tarjetas de resultado y controles de relevancia.
+        8. Página de detalle.
+        9. Diseño adaptable (pantallas pequeñas).
+
+    No se utiliza ningún framework CSS externo para que el prototipo
+    funcione sin conexión a Internet y todo el estilo sea propio.
+===============================================================================
+*/
+
+/* ============================================================================
+   1. VARIABLES Y ESTILOS GENERALES
+   ========================================================================== */
+
+:root {
+
+    /* Colores principales: tonos institucionales sobrios. */
+    --color-primario: #1f4e79;
+    --color-primario-oscuro: #163a5a;
+    --color-primario-claro: #e8f0f8;
+
+    --color-texto: #1f2933;
+    --color-texto-suave: #5f6b7a;
+
+    --color-borde: #d3dbe4;
+    --color-fondo: #f4f6f9;
+    --color-fondo-panel: #ffffff;
+
+    --color-exito: #1e7b4f;
+    --color-error: #b3261e;
+    --color-aviso: #8a6100;
+
+    /* Colores de cada método de búsqueda. */
+    --color-booleano: #6b46c1;
+    --color-tfidf: #0f766e;
+    --color-bm25: #b45309;
+
+    /* Espaciado y bordes. */
+    --radio-borde: 8px;
+    --sombra-panel: 0 1px 3px rgba(15, 23, 42, 0.08);
+
+    --fuente-base: "Segoe UI", Arial, Helvetica, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+
+    margin: 0;
+
+    background-color: var(--color-fondo);
+
+    color: var(--color-texto);
+
+    font-family: var(--fuente-base);
+
+    font-size: 15px;
+
+    line-height: 1.6;
+}
+
+
+/* ============================================================================
+   2. CABECERA Y PIE DE PÁGINA
+   ========================================================================== */
+
+.cabecera {
+
+    background-color: var(--color-primario);
+
+    color: #ffffff;
+
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.15);
+}
+
+.cabecera-contenido {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    max-width: 1400px;
+
+    margin: 0 auto;
+
+    padding: 14px 24px;
+
+    gap: 16px;
+}
+
+.cabecera-titulo {
+
+    display: flex;
+
+    flex-direction: column;
+
+    color: #ffffff;
+
+    font-size: 18px;
+
+    font-weight: 600;
+
+    text-decoration: none;
+}
+
+.cabecera-subtitulo {
+
+    font-size: 12px;
+
+    font-weight: 400;
+
+    opacity: 0.85;
+}
+
+.cabecera-usuario {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+    font-size: 14px;
+}
+
+.usuario-identificador {
+
+    opacity: 0.95;
+}
+
+.enlace-salir {
+
+    color: #ffffff;
+
+    text-decoration: underline;
+
+    opacity: 0.85;
+}
+
+.enlace-salir:hover {
+    opacity: 1;
+}
+
+.pie {
+
+    max-width: 1400px;
+
+    margin: 0 auto;
+
+    padding: 24px;
+
+    color: var(--color-texto-suave);
+
+    font-size: 13px;
+
+    text-align: center;
+}
+
+.pie p {
+    margin: 4px 0;
+}
+
+.pie-detalle {
+    opacity: 0.8;
+}
+
+
+/* ============================================================================
+   3. MENSAJES Y AVISOS
+   ========================================================================== */
+
+.contenedor-mensajes {
+
+    max-width: 1400px;
+
+    margin: 16px auto 0;
+
+    padding: 0 24px;
+}
+
+.mensaje {
+
+    margin-bottom: 16px;
+
+    padding: 12px 16px;
+
+    border-radius: var(--radio-borde);
+
+    border-left: 4px solid transparent;
+
+    font-size: 14px;
+}
+
+.mensaje-error {
+
+    background-color: #fdecea;
+
+    border-left-color: var(--color-error);
+
+    color: var(--color-error);
+}
+
+.mensaje-informacion,
+.mensaje-informacion-flash {
+
+    background-color: #eaf2fb;
+
+    border-left-color: var(--color-primario);
+
+    color: var(--color-primario-oscuro);
+}
+
+.mensaje-aviso {
+
+    background-color: #fff6e0;
+
+    border-left-color: var(--color-aviso);
+
+    color: var(--color-aviso);
+}
+
+.lista-errores {
+
+    margin: 0;
+
+    padding-left: 20px;
+}
+
+
+/* ============================================================================
+   4. PANELES Y TÍTULOS
+   ========================================================================== */
+
+.contenido {
+
+    max-width: 1400px;
+
+    margin: 0 auto;
+
+    padding: 24px;
+}
+
+.panel {
+
+    margin-bottom: 24px;
+
+    padding: 24px;
+
+    background-color: var(--color-fondo-panel);
+
+    border: 1px solid var(--color-borde);
+
+    border-radius: var(--radio-borde);
+
+    box-shadow: var(--sombra-panel);
+}
+
+.panel-ingreso {
+
+    max-width: 720px;
+
+    margin: 24px auto;
+}
+
+.titulo-pagina {
+
+    margin: 0 0 12px;
+
+    font-size: 22px;
+
+    color: var(--color-primario-oscuro);
+}
+
+.subtitulo {
+
+    margin: 0 0 8px;
+
+    font-size: 17px;
+
+    color: var(--color-primario-oscuro);
+}
+
+.texto-introduccion {
+
+    margin: 0 0 12px;
+
+    color: var(--color-texto-suave);
+}
+
+.texto-ayuda {
+
+    display: block;
+
+    margin-top: 6px;
+
+    color: var(--color-texto-suave);
+
+    font-size: 13px;
+}
+
+.texto-justificado {
+
+    margin: 0;
+
+    text-align: justify;
+
+    white-space: pre-line;
+}
+
+.valor-ausente {
+
+    color: var(--color-texto-suave);
+
+    font-style: italic;
+}
+
+
+/* ============================================================================
+   5. FORMULARIOS Y BOTONES
+   ========================================================================== */
+
+.formulario {
+
+    margin-top: 16px;
+}
+
+.campo-formulario {
+
+    margin-bottom: 16px;
+}
+
+.campo-formulario label {
+
+    display: block;
+
+    margin-bottom: 6px;
+
+    font-weight: 600;
+
+    font-size: 14px;
+}
+
+.campo-opcional {
+
+    color: var(--color-texto-suave);
+
+    font-weight: 400;
+}
+
+.campo-formulario input[type="text"],
+.campo-formulario input[type="email"],
+.campo-formulario input[type="tel"] {
+
+    width: 100%;
+
+    padding: 10px 12px;
+
+    border: 1px solid var(--color-borde);
+
+    border-radius: var(--radio-borde);
+
+    font-size: 15px;
+
+    font-family: inherit;
+}
+
+.campo-formulario input:focus {
+
+    outline: 2px solid var(--color-primario-claro);
+
+    border-color: var(--color-primario);
+}
+
+.formulario-consulta {
+
+    display: flex;
+
+    align-items: flex-end;
+
+    gap: 12px;
+
+    flex-wrap: wrap;
+}
+
+.campo-consulta {
+
+    flex: 1 1 420px;
+
+    margin-bottom: 0;
+}
+
+.acciones-formulario {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+    flex-wrap: wrap;
+}
+
+.boton {
+
+    display: inline-block;
+
+    padding: 10px 18px;
+
+    border: 1px solid transparent;
+
+    border-radius: var(--radio-borde);
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    font-family: inherit;
+
+    text-align: center;
+
+    text-decoration: none;
+
+    cursor: pointer;
+}
+
+.boton-primario {
+
+    background-color: var(--color-primario);
+
+    color: #ffffff;
+}
+
+.boton-primario:hover {
+    background-color: var(--color-primario-oscuro);
+}
+
+.boton-secundario {
+
+    background-color: #ffffff;
+
+    border-color: var(--color-primario);
+
+    color: var(--color-primario);
+}
+
+.boton-secundario:hover {
+    background-color: var(--color-primario-claro);
+}
+
+.boton-peligro {
+
+    background-color: #ffffff;
+
+    border-color: var(--color-error);
+
+    color: var(--color-error);
+}
+
+.boton-peligro:disabled,
+.boton-secundario[aria-disabled="true"] {
+
+    opacity: 0.5;
+
+    cursor: not-allowed;
+}
+
+.boton-pequeno {
+
+    padding: 5px 10px;
+
+    font-size: 12px;
+}
+
+.texto-repositorio {
+
+    margin: 16px 0 0;
+
+    color: var(--color-texto-suave);
+
+    font-size: 13px;
+}
+
+
+/* ============================================================================
+   6. PÁGINA DE BÚSQUEDA Y COLUMNAS DE RESULTADOS
+   ========================================================================== */
+
+.seccion-resultados {
+
+    margin-bottom: 24px;
+}
+
+.titulo-resultados {
+
+    margin: 0 0 16px;
+
+    font-size: 19px;
+
+    color: var(--color-primario-oscuro);
+}
+
+.consulta-resaltada {
+
+    color: var(--color-primario);
+}
+
+/*
+    Las tres columnas se muestran en una sola fila en pantallas
+    grandes, y se apilan verticalmente en pantallas pequeñas
+    (ver sección 9).
+*/
+.columnas-resultados {
+
+    display: grid;
+
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    gap: 16px;
+
+    align-items: start;
+}
+
+.columna-resultados {
+
+    display: flex;
+
+    flex-direction: column;
+
+    min-height: 200px;
+
+    padding: 16px;
+
+    background-color: var(--color-fondo-panel);
+
+    border: 1px solid var(--color-borde);
+
+    border-top: 4px solid var(--color-borde);
+
+    border-radius: var(--radio-borde);
+
+    box-shadow: var(--sombra-panel);
+}
+
+/* Color de borde superior según el método. */
+.columna-booleano {
+    border-top-color: var(--color-booleano);
+}
+
+.columna-tfidf {
+    border-top-color: var(--color-tfidf);
+}
+
+.columna-bm25 {
+    border-top-color: var(--color-bm25);
+}
+
+.titulo-columna {
+
+    margin: 0 0 12px;
+
+    padding-bottom: 8px;
+
+    border-bottom: 1px solid var(--color-borde);
+
+    font-size: 16px;
+
+    color: var(--color-texto);
+}
+
+.columna-booleano .titulo-columna {
+    color: var(--color-booleano);
+}
+
+.columna-tfidf .titulo-columna {
+    color: var(--color-tfidf);
+}
+
+.columna-bm25 .titulo-columna {
+    color: var(--color-bm25);
+}
+
+.mensaje-columna-vacia {
+
+    margin: 24px 0;
+
+    color: var(--color-texto-suave);
+
+    font-size: 14px;
+
+    text-align: center;
+}
+
+
+/* ============================================================================
+   7. TARJETAS DE RESULTADO Y CONTROLES DE RELEVANCIA
+   ========================================================================== */
+
+.tarjeta-resultado {
+
+    margin-bottom: 12px;
+
+    padding: 12px;
+
+    background-color: #fafbfc;
+
+    border: 1px solid var(--color-borde);
+
+    border-radius: var(--radio-borde);
+}
+
+.tarjeta-resultado:last-child {
+    margin-bottom: 0;
+}
+
+.titulo-resultado {
+
+    margin: 0 0 6px;
+
+    font-size: 15px;
+
+    font-weight: 600;
+
+    line-height: 1.4;
+}
+
+.titulo-resultado a {
+
+    color: var(--color-primario);
+
+    text-decoration: none;
+}
+
+.titulo-resultado a:hover {
+    text-decoration: underline;
+}
+
+.datos-resultado {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    gap: 8px;
+
+    margin: 0 0 8px;
+
+    color: var(--color-texto-suave);
+
+    font-size: 13px;
+}
+
+.puntaje-resultado {
+
+    margin: 0 0 8px;
+
+    color: var(--color-texto-suave);
+
+    font-size: 13px;
+}
+
+.evaluacion-resultado {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+    flex-wrap: wrap;
+
+    padding-top: 8px;
+
+    border-top: 1px dashed var(--color-borde);
+
+    font-size: 13px;
+}
+
+.control-relevancia {
+
+    flex: 1 1 90px;
+
+    accent-color: var(--color-primario);
+}
+
+.valor-relevancia {
+
+    min-width: 22px;
+
+    font-weight: 700;
+
+    color: var(--color-primario);
+
+    text-align: center;
+}
+
+
+/* ============================================================================
+   8. PÁGINA DE DETALLE
+   ========================================================================== */
+
+.panel-detalle {
+
+    max-width: 900px;
+
+    margin: 0 auto 24px;
+}
+
+.etiqueta-documento {
+
+    margin: 0 0 4px;
+
+    color: var(--color-texto-suave);
+
+    font-size: 13px;
+
+    text-transform: uppercase;
+
+    letter-spacing: 0.03em;
+}
+
+.titulo-documento {
+
+    margin: 0 0 20px;
+
+    font-size: 24px;
+
+    line-height: 1.3;
+
+    color: var(--color-primario-oscuro);
+}
+
+.tabla-detalle {
+
+    width: 100%;
+
+    margin-bottom: 24px;
+
+    border-collapse: collapse;
+}
+
+.tabla-detalle th,
+.tabla-detalle td {
+
+    padding: 8px 12px;
+
+    border-bottom: 1px solid var(--color-borde);
+
+    text-align: left;
+
+    vertical-align: top;
+}
+
+.tabla-detalle th {
+
+    width: 160px;
+
+    color: var(--color-texto-suave);
+
+    font-weight: 600;
+
+    font-size: 14px;
+}
+
+.bloque-texto {
+
+    margin-bottom: 20px;
+}
+
+.lista-etiquetas {
+
+    display: flex;
+
+    flex-wrap: wrap;
+
+    gap: 6px;
+
+    margin: 0;
+}
+
+.etiqueta {
+
+    display: inline-block;
+
+    padding: 3px 10px;
+
+    background-color: var(--color-primario-claro);
+
+    border-radius: 999px;
+
+    color: var(--color-primario-oscuro);
+
+    font-size: 13px;
+}
+
+.panel-acciones {
+
+    max-width: 900px;
+
+    margin: 0 auto;
+}
+
+.grupo-acciones {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    gap: 24px;
+
+    flex-wrap: wrap;
+}
+
+.accion-relevancia label,
+.accion-administracion .boton {
+
+    display: inline-block;
+}
+
+.accion-relevancia {
+
+    flex: 1 1 360px;
+}
+
+.accion-relevancia input[type="range"] {
+
+    width: 60%;
+
+    margin: 8px 0;
+
+    vertical-align: middle;
+
+    accent-color: var(--color-primario);
+}
+
+.accion-administracion {
+
+    flex: 0 1 260px;
+}
+
+
+/* ============================================================================
+   9. DISEÑO ADAPTABLE (PANTALLAS PEQUEÑAS)
+   ========================================================================== */
+
+@media (max-width: 980px) {
+
+    .columnas-resultados {
+
+        grid-template-columns: 1fr;
+    }
+
+    .cabecera-contenido {
+
+        flex-direction: column;
+
+        align-items: flex-start;
+    }
+
+    .formulario-consulta {
+
+        flex-direction: column;
+
+        align-items: stretch;
+    }
+
+    .accion-relevancia input[type="range"] {
+
+        width: 100%;
+    }
+}
+
+
+
+/* ============================================================================
+   10. MENÚ DE LA CABECERA (agregado en la versión 1.1)
+   ========================================================================== */
+
+.cabecera-menu {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+    margin-left: auto;
+}
+
+.enlace-menu {
+
+    padding: 6px 10px;
+
+    border-radius: var(--radio-borde);
+
+    color: #ffffff;
+
+    font-size: 14px;
+
+    text-decoration: none;
+
+    opacity: 0.9;
+}
+
+.enlace-menu:hover {
+
+    background-color: rgba(255, 255, 255, 0.12);
+
+    opacity: 1;
+}
+
+/*
+    Botón principal de la cabecera: registrar un trabajo de grado.
+    Se destaca con el color de aviso para que se vea como acción
+    primaria frente a la navegación.
+*/
+.boton-agregar {
+
+    background-color: #f2b544;
+
+    border-color: #f2b544;
+
+    color: #3a2a00;
+
+    white-space: nowrap;
+}
+
+.boton-agregar:hover {
+
+    background-color: #e0a334;
+
+    border-color: #e0a334;
+}
+
+
+/* ============================================================================
+   11. FORMULARIO DE CARGA DE TRABAJOS (agregado en la versión 1.1)
+   ========================================================================== */
+
+.encabezado-formulario {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 16px;
+
+    flex-wrap: wrap;
+
+    margin-bottom: 16px;
+}
+
+.encabezado-formulario .titulo-pagina {
+
+    margin-bottom: 0;
+}
+
+/* Panel de carga del PDF, destacado en la parte superior. */
+.panel-carga-pdf {
+
+    border-left: 4px solid #f2b544;
+
+    background-color: #fffdf7;
+}
+
+.formulario-carga {
+
+    display: flex;
+
+    align-items: flex-end;
+
+    justify-content: space-between;
+
+    gap: 16px;
+
+    flex-wrap: wrap;
+}
+
+/*
+    Rejilla de dos columnas para los campos del formulario.
+    Los campos marcados con .campo-ancho-completo ocupan toda la fila
+    (título, ruta del archivo, programa de postgrado).
+*/
+.rejilla-formulario {
+
+    display: grid;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 0 16px;
+}
+
+.campo-ancho-completo {
+
+    grid-column: 1 / -1;
+}
+
+.obligatorio {
+
+    color: var(--color-error);
+
+    font-weight: 700;
+}
+
+/*
+    Campos de solo lectura (nombre de archivo, ruta y texto combinado).
+    Se distingue visualmente para que el usuario no intente editarlos.
+*/
+.formulario-documento input[readonly],
+.formulario-documento textarea[readonly],
+.campo-texto-generado {
+
+    background-color: #f0f2f5;
+
+    color: var(--color-texto-suave);
+
+    cursor: not-allowed;
+}
+
+.formulario-documento select,
+.formulario-documento textarea {
+
+    width: 100%;
+
+    padding: 10px 12px;
+
+    border: 1px solid var(--color-borde);
+
+    border-radius: var(--radio-borde);
+
+    font-size: 15px;
+
+    font-family: inherit;
+
+    background-color: #ffffff;
+}
+
+.formulario-documento textarea {
+
+    resize: vertical;
+
+    line-height: 1.5;
+}
+
+.formulario-documento select:focus,
+.formulario-documento textarea:focus {
+
+    outline: 2px solid var(--color-primario-claro);
+
+    border-color: var(--color-primario);
+}
+
+/* Casilla de verificación de revisión manual. */
+.campo-casilla label {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.campo-casilla input[type="checkbox"] {
+
+    width: 16px;
+
+    height: 16px;
+
+    accent-color: var(--color-primario);
+}
+
+/* Barra de botones al final del formulario.
+
+   IMPORTANTE:
+       La barra NO es fija ni sticky. En un formulario largo (varios
+       paneles) una barra flotante tapa los campos de la sección que
+       queda debajo mientras se desplaza la página. Se mantiene en el
+       flujo normal, al final de los paneles.
+*/
+.acciones-finales {
+
+    justify-content: flex-start;
+
+    gap: 12px;
+}
+
+.panel-botones-finales {
+
+    margin-bottom: 0;
+
+    border-top: 4px solid var(--color-primario);
+
+    background-color: #ffffff;
+}
+
+.linea-ayuda-precarga {
+
+    margin-top: 0;
+
+    margin-bottom: 16px;
+}
+
+/* Estado textual de la carga del PDF. */
+.estado-carga {
+
+    color: var(--color-texto-suave);
+
+    font-size: 13px;
+}
+
+
+/* ============================================================================
+   12. LISTADO DE DOCUMENTOS (agregado en la versión 1.1)
+   ========================================================================== */
+
+.tabla-listado {
+
+    width: 100%;
+
+    border-collapse: collapse;
+
+    font-size: 14px;
+}
+
+.tabla-listado th,
+.tabla-listado td {
+
+    padding: 10px 12px;
+
+    border-bottom: 1px solid var(--color-borde);
+
+    text-align: left;
+
+    vertical-align: top;
+}
+
+.tabla-listado thead th {
+
+    background-color: var(--color-primario-claro);
+
+    color: var(--color-primario-oscuro);
+
+    font-size: 13px;
+
+    text-transform: uppercase;
+
+    letter-spacing: 0.02em;
+}
+
+.tabla-listado tbody tr:hover {
+
+    background-color: #fafbfc;
+}
+
+.celda-titulo {
+
+    min-width: 280px;
+
+    font-weight: 600;
+}
+
+.celda-titulo a {
+
+    color: var(--color-primario);
+
+    text-decoration: none;
+}
+
+.celda-titulo a:hover {
+
+    text-decoration: underline;
+}
+
+.celda-acciones {
+
+    white-space: nowrap;
+}
+
+.formulario-en-linea {
+
+    display: inline;
+
+    margin: 0;
+}
+
+/* Insignias de estado del registro. */
+.insignia {
+
+    display: inline-block;
+
+    padding: 2px 9px;
+
+    border-radius: 999px;
+
+    font-size: 12px;
+
+    font-weight: 600;
+}
+
+.insignia-procesado {
+
+    background-color: #e3f4ea;
+
+    color: var(--color-exito);
+}
+
+.insignia-pendiente {
+
+    background-color: #fff6e0;
+
+    color: var(--color-aviso);
+}
+
+.insignia-observado {
+
+    background-color: #fdecea;
+
+    color: var(--color-error);
+}
+
+.insignia-error {
+
+    background-color: #eceff1;
+
+    color: var(--color-texto-suave);
+}
+
+
+/* ============================================================================
+   13. RESUMEN DE VALIDACIÓN EN LA CABECERA DEL FORMULARIO
+   ========================================================================== */
+
+.resumen-extraccion {
+
+    margin: 0 0 16px;
+
+    padding: 10px 14px;
+
+    background-color: var(--color-primario-claro);
+
+    border-radius: var(--radio-borde);
+
+    font-size: 13px;
+
+    color: var(--color-primario-oscuro);
+}
+
+
+/* ============================================================================
+   14. DISEÑO ADAPTABLE PARA EL FORMULARIO (agregado en la versión 1.1)
+   ========================================================================== */
+
+@media (max-width: 820px) {
+
+    .rejilla-formulario {
+
+        grid-template-columns: 1fr;
+    }
+
+    .cabecera-menu {
+
+        margin-left: 0;
+
+        flex-wrap: wrap;
+    }
+
+    .tabla-listado {
+
+        display: block;
+
+        overflow-x: auto;
+    }
+}
+
+
+
+/* ============================================================================
+   15. RESULTADOS DE BÚSQUEDA: CONTADOR Y PUNTAJE (versión 1.2)
+   ========================================================================== */
+
+/*
+    Contador de resultados junto al nombre del método.
+    Se muestra en una línea aparte, en tamaño menor y sin color de
+    método, para no competir con el título de la columna.
+*/
+.contador-columna {
+
+    display: block;
+
+    margin-top: 2px;
+
+    color: var(--color-texto-suave);
+
+    font-size: 12px;
+
+    font-weight: 400;
+}
+
+/* Selector del operador booleano predeterminado. */
+.campo-operador {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 4px;
+}
+
+.campo-operador label {
+
+    color: var(--color-texto-suave);
+
+    font-size: 13px;
+
+    font-weight: 600;
+}
+
+.campo-operador select {
+
+    padding: 8px 10px;
+
+    border: 1px solid var(--color-borde);
+
+    border-radius: var(--radio-borde);
+
+    background-color: #ffffff;
+
+    font-family: inherit;
+
+    font-size: 14px;
+}
+
+/* Resumen de la ejecución: documentos indexados y tiempos. */
+.resumen-ejecucion {
+
+    margin: 0 0 16px;
+
+    padding: 10px 14px;
+
+    background-color: var(--color-primario-claro);
+
+    border-radius: var(--radio-borde);
+
+    color: var(--color-primario-oscuro);
+
+    font-size: 13px;
+}

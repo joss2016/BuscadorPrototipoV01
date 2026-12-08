@@ -1,0 +1,661 @@
+{% extends "base.html" %}
+
+{#
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+ARCHIVO: apps/web/templates/documento_formulario.html
+VERSIÓN: 1.0
+FECHA: 08/12/2026
+
+DESCRIPCIÓN:
+    Formulario de carga y modificación de un trabajo de grado.
+
+    ESTRUCTURA DE LA PÁGINA:
+
+        1. ENCABEZADO: título de la página.
+        2. CARGA DEL PDF (parte superior): botón que permite seleccionar
+           un archivo PDF. Al enviarlo, el servidor ejecuta los módulos
+           validacion_pdf, extraccion_pdf y metadatos_pdf y devuelve
+           esta misma página con los campos precargados.
+        3. FORMULARIO: todos los datos del trabajo.
+           - El usuario ve y edita los valores ORIGINALES.
+           - Al guardar, el servidor calcula los normalizados y el
+             texto_busqueda_combinado.
+        4. BOTONES (parte inferior): Guardar, Limpiar y Modificar.
+
+VARIABLES RECIBIDAS:
+    datos:            diccionario con los campos del formulario.
+    errores:          lista de errores de validación o de procesamiento.
+    advertencias:     observaciones del proceso de identificación.
+    precargado:       True si los datos provienen del PDF o de la base.
+    modo_edicion:     True si se está modificando un documento existente.
+    id_documento:     identificador del documento en edición.
+
+NOTAS:
+    - Los campos marcados con (*) son obligatorios.
+    - El texto_busqueda_combinado se muestra en solo lectura: lo genera
+      el servidor y el usuario no debe editarlo.
+===============================================================================
+#}
+
+{% block titulo %}
+    {% if modo_edicion %}Modificar trabajo{% else %}Agregar trabajo{% endif %}
+    - {{ nombre_aplicacion }}
+{% endblock %}
+
+{% block contenido %}
+
+<div class="encabezado-formulario">
+
+    <h1 class="titulo-pagina">
+        {% if modo_edicion %}
+            Modificar trabajo de grado
+        {% else %}
+            Agregar trabajo de grado
+        {% endif %}
+    </h1>
+
+    <a class="boton boton-secundario" href="{{ url_for('documentos.lista') }}">
+        Volver a la lista
+    </a>
+
+</div>
+
+{# =====================================================================
+   MENSAJES DE ERROR
+   ===================================================================== #}
+{% if errores %}
+
+<div class="mensaje mensaje-error">
+
+    <ul class="lista-errores">
+
+        {% for error in errores %}
+        <li>{{ error }}</li>
+        {% endfor %}
+
+    </ul>
+
+</div>
+
+{% endif %}
+
+{# =====================================================================
+   ADVERTENCIAS DEL PROCESO DE IDENTIFICACIÓN
+   ===================================================================== #}
+{% if advertencias %}
+
+<div class="mensaje mensaje-aviso">
+
+    <strong>Observaciones de la carga automática:</strong>
+
+    <ul class="lista-errores">
+
+        {% for advertencia in advertencias %}
+        <li>{{ advertencia }}</li>
+        {% endfor %}
+
+    </ul>
+
+</div>
+
+{% endif %}
+
+{# =====================================================================
+   1. CARGA DEL PDF (PARTE SUPERIOR)
+   ===================================================================== #}
+<section class="panel panel-carga-pdf">
+
+    <h2 class="subtitulo">Cargar datos desde un archivo PDF</h2>
+
+    <p class="texto-introduccion">
+        Seleccione el archivo PDF del trabajo de grado. El sistema
+        extraerá el título, el autor, el tutor, el año, el resumen, las
+        palabras clave y los demás datos que pueda identificar, y los
+        colocará en el formulario para que usted los revise y corrija.
+    </p>
+
+    {#
+        El formulario de carga apunta a la ruta de precarga.
+        En modo edición también precarga: el usuario puede reemplazar
+        los datos con los de un PDF nuevo.
+    #}
+    <form
+        method="POST"
+        action="{{ url_for('documentos.precargar') }}"
+        enctype="multipart/form-data"
+        class="formulario formulario-carga"
+    >
+
+        <div class="campo-formulario">
+
+            <label for="archivo_pdf">Archivo PDF</label>
+
+            <input
+                type="file"
+                id="archivo_pdf"
+                name="archivo_pdf"
+                accept="application/pdf,.pdf"
+                required
+            >
+
+            <span class="texto-ayuda">
+                Solo se aceptan archivos .pdf de hasta 50 MB.
+                Los documentos escaneados sin capa de texto requieren OCR
+                y no se pueden precargar automáticamente.
+            </span>
+
+        </div>
+
+        <div class="acciones-formulario">
+
+            <button type="submit" class="boton boton-primario">
+                Cargar PDF y extraer datos
+            </button>
+
+            <span class="estado-carga" aria-live="polite"></span>
+
+        </div>
+
+    </form>
+
+</section>
+
+{# =====================================================================
+   2. FORMULARIO DE DATOS
+   ===================================================================== #}
+
+{# La acción depende de si se crea o se modifica el documento. #}
+{% set accion_formulario = url_for('documentos.modificar', id_documento=id_documento)
+                           if modo_edicion
+                           else url_for('documentos.guardar') %}
+
+<form
+    method="POST"
+    action="{{ accion_formulario }}"
+    class="formulario formulario-documento"
+    id="formulario-documento"
+>
+
+    {# =================================================================
+       DATOS PRINCIPALES
+       ================================================================= #}
+    <section class="panel">
+
+        <h2 class="subtitulo">Datos principales</h2>
+
+        <p class="texto-ayuda linea-ayuda-precarga">
+            Los valores que se muestran son los ORIGINALES. Al guardar, el
+            sistema genera automáticamente la versión normalizada de cada
+            campo (minúsculas, sin tildes) y el texto de búsqueda combinado.
+        </p>
+
+        <div class="rejilla-formulario">
+
+            <div class="campo-formulario campo-ancho-completo">
+                <label for="titulo_original">Título <span class="obligatorio">*</span></label>
+                <input
+                    type="text"
+                    id="titulo_original"
+                    name="titulo_original"
+                    maxlength="1000"
+                    required
+                    value="{{ datos.get('titulo_original', '') }}"
+                >
+            </div>
+
+            <div class="campo-formulario">
+                <label for="tipo_trabajo_original">Tipo de trabajo</label>
+                <input
+                    type="text"
+                    id="tipo_trabajo_original"
+                    name="tipo_trabajo_original"
+                    list="lista-tipos-trabajo"
+                    maxlength="150"
+                    placeholder="Ej.: Tesis de Grado"
+                    value="{{ datos.get('tipo_trabajo_original', '') }}"
+                >
+                <datalist id="lista-tipos-trabajo">
+                    <option value="Tesis de Grado"></option>
+                    <option value="Proyecto de Grado"></option>
+                    <option value="Trabajo Dirigido"></option>
+                    <option value="Tesis de Maestría"></option>
+                    <option value="Tesis de Doctorado"></option>
+                </datalist>
+            </div>
+
+            <div class="campo-formulario">
+                <label for="nivel_academico">Nivel académico</label>
+                <select id="nivel_academico" name="nivel_academico">
+                    <option value="" {% if not datos.get('nivel_academico') %}selected{% endif %}>
+                        Sin especificar
+                    </option>
+                    <option value="PREGRADO"
+                        {% if datos.get('nivel_academico') == 'PREGRADO' %}selected{% endif %}>
+                        PREGRADO
+                    </option>
+                    <option value="POSTGRADO"
+                        {% if datos.get('nivel_academico') == 'POSTGRADO' %}selected{% endif %}>
+                        POSTGRADO
+                    </option>
+                </select>
+            </div>
+
+            <div class="campo-formulario">
+                <label for="anio_publicacion">Año de publicación</label>
+                <input
+                    type="number"
+                    id="anio_publicacion"
+                    name="anio_publicacion"
+                    min="1979"
+                    max="2100"
+                    value="{{ datos.get('anio_publicacion', '') }}"
+                >
+            </div>
+
+            <div class="campo-formulario">
+                <label for="estado_registro">Estado de registro</label>
+                <select id="estado_registro" name="estado_registro">
+                    {% set estado_actual = datos.get('estado_registro', 'PENDIENTE') %}
+                    <option value="PENDIENTE" {% if estado_actual == 'PENDIENTE' %}selected{% endif %}>
+                        PENDIENTE
+                    </option>
+                    <option value="PROCESADO" {% if estado_actual == 'PROCESADO' %}selected{% endif %}>
+                        PROCESADO
+                    </option>
+                    <option value="OBSERVADO" {% if estado_actual == 'OBSERVADO' %}selected{% endif %}>
+                        OBSERVADO
+                    </option>
+                    <option value="ERROR" {% if estado_actual == 'ERROR' %}selected{% endif %}>
+                        ERROR
+                    </option>
+                </select>
+            </div>
+
+        </div>
+
+    </section>
+
+    {# =================================================================
+       PERSONAS
+       ================================================================= #}
+    <section class="panel">
+
+        <h2 class="subtitulo">Participantes</h2>
+
+        <p class="texto-ayuda linea-ayuda-precarga">
+            Solo el autor y el tutor se consideran obligatorios al registrar
+            el trabajo. El asesor y el revisor puede que no existan en
+            todos los documentos.
+        </p>
+
+        <div class="rejilla-formulario">
+
+            {% set roles = [
+                ('autor', 'Autor', true),
+                ('tutor', 'Tutor', false),
+                ('asesor', 'Asesor', false),
+                ('revisor', 'Revisor', false),
+            ] %}
+
+            {% for clave, etiqueta, obligatorio in roles %}
+
+            <div class="campo-formulario">
+                <label for="{{ clave }}_original">
+                    {{ etiqueta }}
+                    {% if obligatorio and false %}<span class="obligatorio">*</span>{% endif %}
+                </label>
+                <input
+                    type="text"
+                    id="{{ clave }}_original"
+                    name="{{ clave }}_original"
+                    maxlength="300"
+                    value="{{ datos.get(clave ~ '_original', '') }}"
+                >
+            </div>
+
+            <div class="campo-formulario">
+                <label for="{{ clave }}_designacion">
+                    Designación de {{ etiqueta|lower }} (opcional)
+                </label>
+                <input
+                    type="text"
+                    id="{{ clave }}_designacion"
+                    name="{{ clave }}_designacion"
+                    maxlength="150"
+                    placeholder="Ej.: Lic., Ing., M.Sc."
+                    value="{{ datos.get(clave ~ '_designacion', '') }}"
+                >
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    {# =================================================================
+       RESUMEN, PALABRAS CLAVE, ABSTRACT Y KEYWORDS
+       ================================================================= #}
+    <section class="panel">
+
+        <h2 class="subtitulo">Resumen y palabras clave</h2>
+
+        <p class="texto-ayuda linea-ayuda-precarga">
+            Las palabras clave se separan con coma. Todas estas secciones
+            son opcionales: no todos los trabajos las incluyen.
+        </p>
+
+        <div class="campo-formulario">
+            <label for="resumen_original">Resumen</label>
+            <textarea
+                id="resumen_original"
+                name="resumen_original"
+                rows="6"
+            >{{ datos.get('resumen_original', '') }}</textarea>
+        </div>
+
+        <div class="campo-formulario">
+            <label for="palabras_clave_original">Palabras clave</label>
+            <input
+                type="text"
+                id="palabras_clave_original"
+                name="palabras_clave_original"
+                placeholder="Ej.: recuperación de información, TF-IDF, BM25"
+                value="{{ datos.get('palabras_clave_original', '') }}"
+            >
+        </div>
+
+        <div class="campo-formulario">
+            <label for="abstract_original">Abstract (inglés)</label>
+            <textarea
+                id="abstract_original"
+                name="abstract_original"
+                rows="6"
+            >{{ datos.get('abstract_original', '') }}</textarea>
+        </div>
+
+        <div class="campo-formulario">
+            <label for="keywords_original">Key Words (inglés)</label>
+            <input
+                type="text"
+                id="keywords_original"
+                name="keywords_original"
+                placeholder="Ej.: information retrieval, TF-IDF, BM25"
+                value="{{ datos.get('keywords_original', '') }}"
+            >
+        </div>
+
+    </section>
+
+    {# =================================================================
+       PROGRAMA DE POSTGRADO (solo si corresponde)
+       ================================================================= #}
+    <section class="panel">
+
+        <h2 class="subtitulo">Programa de postgrado</h2>
+
+        <p class="texto-ayuda linea-ayuda-precarga">
+            Solo aplica a trabajos de maestría, doctorado o especialidad.
+            En trabajos de pregrado estos campos quedan vacíos.
+        </p>
+
+        <div class="rejilla-formulario">
+
+            <div class="campo-formulario campo-ancho-completo">
+                <label for="programa_postgrado_original">Nombre del programa</label>
+                <input
+                    type="text"
+                    id="programa_postgrado_original"
+                    name="programa_postgrado_original"
+                    value="{{ datos.get('programa_postgrado_original', '') }}"
+                >
+            </div>
+
+            <div class="campo-formulario">
+                <label for="programa_version_original">Versión del programa</label>
+                <input
+                    type="text"
+                    id="programa_version_original"
+                    name="programa_version_original"
+                    maxlength="100"
+                    placeholder="Ej.: VERSIÓN III"
+                    value="{{ datos.get('programa_version_original', '') }}"
+                >
+            </div>
+
+            <div class="campo-formulario">
+                <label for="programa_gestion_original">Gestión</label>
+                <input
+                    type="text"
+                    id="programa_gestion_original"
+                    name="programa_gestion_original"
+                    maxlength="100"
+                    placeholder="Ej.: GESTIÓN 2022-2023"
+                    value="{{ datos.get('programa_gestion_original', '') }}"
+                >
+            </div>
+
+            <div class="campo-formulario">
+                <label for="programa_paralelo_original">Paralelo</label>
+                <input
+                    type="text"
+                    id="programa_paralelo_original"
+                    name="programa_paralelo_original"
+                    maxlength="100"
+                    placeholder="Ej.: PARALELO A"
+                    value="{{ datos.get('programa_paralelo_original', '') }}"
+                >
+            </div>
+
+        </div>
+
+    </section>
+
+    {# =================================================================
+       CAMPOS EXPERIMENTALES (NIVEL 2)
+       ================================================================= #}
+    <section class="panel">
+
+        <h2 class="subtitulo">Campos experimentales (opcionales)</h2>
+
+        <p class="texto-ayuda linea-ayuda-precarga">
+            Estos campos corresponden al NIVEL 2 de la base de datos. Se
+            pueden dejar vacíos; si se completan, también se indexan y
+            participan en la recuperación.
+        </p>
+
+        <div class="campo-formulario">
+            <label for="objetivo_general_original">Objetivo general</label>
+            <textarea id="objetivo_general_original" name="objetivo_general_original" rows="3">{{ datos.get('objetivo_general_original', '') }}</textarea>
+        </div>
+
+        <div class="campo-formulario">
+            <label for="hipotesis_original">Hipótesis</label>
+            <textarea id="hipotesis_original" name="hipotesis_original" rows="3">{{ datos.get('hipotesis_original', '') }}</textarea>
+        </div>
+
+        <div class="campo-formulario">
+            <label for="resultados_original">Resultados</label>
+            <textarea id="resultados_original" name="resultados_original" rows="3">{{ datos.get('resultados_original', '') }}</textarea>
+        </div>
+
+        <div class="campo-formulario">
+            <label for="conclusiones_original">Conclusiones</label>
+            <textarea id="conclusiones_original" name="conclusiones_original" rows="3">{{ datos.get('conclusiones_original', '') }}</textarea>
+        </div>
+
+    </section>
+
+    {# =================================================================
+       ARCHIVO Y TRAZABILIDAD
+       ================================================================= #}
+    <section class="panel">
+
+        <h2 class="subtitulo">Archivo y trazabilidad</h2>
+
+        <div class="rejilla-formulario">
+
+            <div class="campo-formulario">
+                <label for="nombre_archivo_original">Nombre del archivo original</label>
+                <input
+                    type="text"
+                    id="nombre_archivo_original"
+                    name="nombre_archivo_original"
+                    readonly
+                    value="{{ datos.get('nombre_archivo_original', '') }}"
+                >
+            </div>
+
+            <div class="campo-formulario campo-ancho-completo">
+                <label for="ruta_archivo">Ruta del archivo en el servidor</label>
+                <input
+                    type="text"
+                    id="ruta_archivo"
+                    name="ruta_archivo"
+                    readonly
+                    value="{{ datos.get('ruta_archivo', '') }}"
+                >
+            </div>
+
+            <div class="campo-formulario">
+                <label for="finalidad_academica_original">Finalidad académica</label>
+                <input
+                    type="text"
+                    id="finalidad_academica_original"
+                    name="finalidad_academica_original"
+                    value="{{ datos.get('finalidad_academica_original', '') }}"
+                >
+            </div>
+
+            <div class="campo-formulario">
+                <label for="ubicacion_original">Ubicación</label>
+                <input
+                    type="text"
+                    id="ubicacion_original"
+                    name="ubicacion_original"
+                    maxlength="200"
+                    value="{{ datos.get('ubicacion_original', '') }}"
+                >
+            </div>
+
+        </div>
+
+        <div class="campo-formulario campo-casilla">
+
+            <label>
+                <input
+                    type="checkbox"
+                    name="requiere_revision_manual"
+                    {% if datos.get('requiere_revision_manual') %}checked{% endif %}
+                >
+                Requiere revisión manual
+            </label>
+
+            <span class="texto-ayuda">
+                Se marca automáticamente cuando la identificación del PDF
+                deja campos pendientes. Desmárquela si ya revisó los datos.
+            </span>
+
+        </div>
+
+        {% if datos.get('observaciones_procesamiento') %}
+        <div class="campo-formulario">
+            <label for="observaciones_procesamiento">Observaciones del procesamiento</label>
+            <textarea
+                id="observaciones_procesamiento"
+                name="observaciones_procesamiento"
+                rows="4"
+                readonly
+            >{{ datos.get('observaciones_procesamiento', '') }}</textarea>
+        </div>
+        {% else %}
+        <input type="hidden" name="observaciones_procesamiento" value="">
+        {% endif %}
+
+    </section>
+
+    {# =================================================================
+       TEXTO DE BÚSQUEDA COMBINADO (SOLO LECTURA)
+       ================================================================= #}
+    <section class="panel">
+
+        <h2 class="subtitulo">Texto de búsqueda combinado</h2>
+
+        <p class="texto-ayuda linea-ayuda-precarga">
+            Este campo lo genera el sistema: es la concatenación normalizada
+            de los campos anteriores, en el orden de prioridad del proyecto.
+            Es el texto sobre el que trabajan los tres motores de búsqueda.
+            La vista previa se recalcula al guardar.
+        </p>
+
+        <div class="campo-formulario">
+            <textarea
+                id="texto_busqueda_combinado"
+                name="texto_busqueda_combinado"
+                rows="5"
+                readonly
+                class="campo-texto-generado"
+            >{{ datos.get('texto_busqueda_combinado', '') }}</textarea>
+        </div>
+
+    </section>
+
+    {# =================================================================
+       3. BOTONES (PARTE INFERIOR): GUARDAR, LIMPIAR, MODIFICAR
+       ================================================================= #}
+    <section class="panel panel-botones-finales">
+
+        <div class="acciones-formulario acciones-finales">
+
+            {# ---------------------------------------------------------
+               GUARDAR: inserta el documento (o aplica los cambios si
+               se edita, mediante el botón Modificar).
+               --------------------------------------------------------- #}
+            <button type="submit" class="boton boton-primario">
+                {% if modo_edicion %}Guardar cambios{% else %}Guardar{% endif %}
+            </button>
+
+            {# ---------------------------------------------------------
+               LIMPIAR: vacía todos los campos del formulario sin
+               enviarlo al servidor.
+               --------------------------------------------------------- #}
+            <button
+                type="button"
+                class="boton boton-secundario"
+                id="boton-limpiar"
+            >
+                Limpiar
+            </button>
+
+            {# ---------------------------------------------------------
+               MODIFICAR: visible al editar un documento existente.
+               Envía el formulario a la ruta de modificación.
+               --------------------------------------------------------- #}
+            {% if modo_edicion %}
+            <button
+                type="submit"
+                class="boton boton-primario"
+                formaction="{{ url_for('documentos.modificar', id_documento=id_documento) }}"
+                formnovalidate
+            >
+                Modificar
+            </button>
+            {% else %}
+            <button
+                type="button"
+                class="boton boton-secundario"
+                disabled
+                title="Disponible al editar un trabajo existente"
+            >
+                Modificar
+            </button>
+            {% endif %}
+
+        </div>
+
+    </section>
+
+</form>
+
+{% endblock %}

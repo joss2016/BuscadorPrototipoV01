@@ -13,6 +13,16 @@ venv/
 # Archivos temporales
 *.log
 
+# Capturas y archivos generados por las pruebas de verificación
+qa_*.png
+qa_*.html
+
+# Archivos subidos por los usuarios (PDF y almacenamiento local)
+storage/
+
+# Caché de pruebas automáticas
+.pytest_cache/
+
 
 
 #Instrucciones Iniciales anteriores

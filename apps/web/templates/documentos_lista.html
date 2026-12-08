@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{#
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+ARCHIVO: apps/web/templates/documentos_lista.html
+VERSIÓN: 1.0
+FECHA: 08/12/2026
+
+DESCRIPCIÓN:
+    Lista de los trabajos de grado registrados en el repositorio.
+
+    Permite:
+        - Ver todos los documentos con título, autor, año y estado.
+        - Abrir el detalle en una pestaña nueva.
+        - Editar un documento.
+        - Eliminar un documento (con confirmación).
+
+VARIABLES RECIBIDAS:
+    documentos: lista de diccionarios con id_documento, titulo, autor,
+                anio, tipo_trabajo, nivel_academico, estado_registro.
+===============================================================================
+#}
+
+{% block titulo %}Trabajos registrados - {{ nombre_aplicacion }}{% endblock %}
+
+{% block contenido %}
+
+<div class="encabezado-formulario">
+
+    <h1 class="titulo-pagina">
+        Trabajos de grado registrados
+    </h1>
+
+    <a class="boton boton-primario" href="{{ url_for('documentos.nuevo') }}">
+        + Agregar trabajo
+    </a>
+
+</div>
+
+{% if not documentos %}
+
+<section class="panel">
+
+    <p class="texto-introduccion">
+        Todavía no hay trabajos de grado registrados en el repositorio.
+    </p>
+
+    <p class="texto-ayuda">
+        Use el botón "Agregar trabajo" para cargar un PDF y completar
+        el formulario de registro.
+    </p>
+
+</section>
+
+{% else %}
+
+<section class="panel">
+
+    <p class="texto-repositorio">
+        Total de documentos: <strong>{{ documentos|length }}</strong>
+    </p>
+
+    <table class="tabla-listado">
+
+        <thead>
+            <tr>
+                <th>Título</th>
+                <th>Autor</th>
+                <th>Año</th>
+                <th>Tipo</th>
+                <th>Nivel</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for documento in documentos %}
+
+            <tr>
+
+                <td class="celda-titulo">
+                    <a
+                        href="{{ url_for('busqueda.detalle_documento', id_documento=documento.id_documento) }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        {{ documento.titulo }}
+                    </a>
+                </td>
+
+                <td>{{ documento.autor or "—" }}</td>
+
+                <td>{{ documento.anio or "—" }}</td>
+
+                <td>{{ documento.tipo_trabajo or "—" }}</td>
+
+                <td>{{ documento.nivel_academico or "—" }}</td>
+
+                <td>
+                    <span class="insignia insignia-{{ (documento.estado_registro or 'PENDIENTE')|lower }}">
+                        {{ documento.estado_registro or "PENDIENTE" }}
+                    </span>
+                </td>
+
+                <td class="celda-acciones">
+
+                    <a
+                        class="boton boton-pequeno boton-secundario"
+                        href="{{ url_for('documentos.editar', id_documento=documento.id_documento) }}"
+                    >
+                        Editar
+                    </a>
+
+                    <form
+                        method="POST"
+                        action="{{ url_for('documentos.eliminar', id_documento=documento.id_documento) }}"
+                        class="formulario-en-linea"
+                        onsubmit="return confirm('¿Eliminar definitivamente este trabajo de grado?');"
+                    >
+                        <button type="submit" class="boton boton-pequeno boton-peligro">
+                            Eliminar
+                        </button>
+                    </form>
+
+                </td>
+
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</section>
+
+{% endif %}
+
+{% endblock %}

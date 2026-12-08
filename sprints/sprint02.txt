@@ -1,0 +1,493 @@
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+SISTEMA: Comparación de los métodos Booleano, TF-IDF y BM25
+TESIS: Evaluación comparativa de los métodos Booleano, TF-IDF y BM25 para
+       la búsqueda de trabajos de grado de la Carrera de Informática
+       de la UMSA
+
+REGISTRO DE SPRINTS
+===============================================================  ============
+SPRINT N°:        02
+FECHA DE INICIO:  08/12/2026
+HORA DE INICIO:   (sesión de desarrollo)
+FECHA DE CIERRE:  08/12/2026
+HORA DE CIERRE:   (sesión de desarrollo)
+METODOLOGÍA:      Scrum (sprint 02 = motores de búsqueda y carga de trabajos)
+===============================================================  ============
+
+------------------------------------------------------------------------------
+1. OBJETIVO DEL SPRINT
+------------------------------------------------------------------------------
+
+Implementar el núcleo funcional del prototipo:
+
+    1. Los tres motores de recuperación (Booleano, TF-IDF y BM25),
+       implementados desde las fórmulas, no delegados a una librería.
+    2. El módulo de carga de trabajos de grado, con precarga automática
+       de datos desde el PDF mediante metadatos_pdf.py.
+    3. El cálculo y la persistencia de los campos normalizados y del
+       texto_busqueda_combinado.
+    4. La búsqueda real en la interfaz, con resultados en tres columnas.
+
+Al final del sprint el prototipo debe permitir cargar un trabajo desde un
+PDF, guardarlo y recuperarlo con los tres métodos.
+
+------------------------------------------------------------------------------
+2. DECISIONES DE DISEÑO DE LOS MOTORES
+------------------------------------------------------------------------------
+
+2.1. Interfaz común (apps/busqueda/base.py)
+
+    Los tres motores heredan de MotorBusqueda y comparten:
+
+        - El mismo preprocesamiento (normalización, tokenización, stopwords).
+        - El mismo índice invertido termino -> {documento: frecuencia}.
+        - La misma estructura de resultado:
+              id_documento, titulo, autor, anio, puntaje, posicion, detalle.
+        - El mismo límite de resultados (10 por método).
+
+    JUSTIFICACIÓN: la comparación de precisión, recall y F1 solo es válida
+    si la única diferencia entre los resultados es el modelo de ranking.
+    Compartir índice y preprocesamiento garantiza esa condición.
+
+2.2. Preprocesamiento común (apps/busqueda/preprocesamiento.py)
+
+    - normalizar_texto(): minúsculas, sin tildes, sin puntuación, conserva
+      guiones (para "tf-idf" y términos compuestos).
+    - tokenizar(): descarta tokens de un carácter.
+    - quitar_palabras_vacias(): stopwords del español.
+    - reducir_termino(): stemming ligero y explícito (plurales, -cion,
+      -mente, -idad, -ico, -ivo). No se usa una librería externa para que
+      el algoritmo sea auditable en la tesis.
+    - construir_texto_busqueda_combinado(): concatenación normalizada de
+      los campos en el orden de prioridad del proyecto.
+
+    DECISIÓN SOBRE PLURALES Y SINGULARES:
+        Los documentos se indexan con los términos completos; las consultas
+        se reducen morfológicamente. Si el término reducido no existe
+        literalmente en el índice, se buscan los términos que comparten sus
+        primeros 4 caracteres (obtener_posting_compatible()).
+        Así "sistema" (consulta) alcanza "sistemas" (documento), sin
+        recurrir a comodines manuales.
+
+2.3. Motor Booleano (apps/busqueda/booleano.py)
+
+    Operadores: AND, OR, NOT, con alias + && | || - y palabras Y/O/NO.
+
+    OPERADOR POR DEFECTO: OR.
+        Justificación: con AND estricto, la mayoría de las consultas
+        devuelve muy pocos documentos y el recall sería cero para casi
+        todas las consultas, lo que impide comparar los métodos. OR
+        produce conjuntos de tamaño comparable a TF-IDF y BM25.
+        El operador es seleccionable desde la interfaz y queda registrado
+        en consultas.parametros_booleano.
+
+    SEMÁNTICA DE NOT: EXCLUSIÓN del conjunto acumulado.
+        "recuperacion NOT informacion" = documentos con "recuperacion" que
+        NO contienen "informacion".
+        No se usa el complemento del término, porque en una expresión OR
+        incluiría casi todo el repositorio (defecto detectado en pruebas).
+
+    ORDEN DE RESULTADOS: el modelo booleano no define ranking. Para poder
+    mostrar una columna comparable, se ordena por cantidad de términos de
+    la consulta presentes en el documento, y por id en caso de empate. El
+    puntaje informado es esa cantidad. Es una decisión del prototipo y
+    debe declararse en la tesis.
+
+2.4. Motor TF-IDF (apps/busqueda/tfidf.py)
+
+    tf(t, d) = f(t, d) / |d|                       (frecuencia relativa)
+    idf(t)   = ln((N + 1) / (df + 1)) + 1          (variante suavizada)
+    peso     = tf * idf
+    sim(q, d) = (q . d) / (|q| * |d|)              (similitud coseno)
+
+    Se usa la variante suavizada del IDF para que un término presente en
+    todos los documentos no tenga peso cero y para evitar división por cero.
+
+    DECISIÓN: NO se aplica logaritmo al TF. Se conserva la frecuencia
+    lineal porque el TF-IDF clásico así la define, y porque el contraste
+    con BM25 (que sí satura la frecuencia) resulta más claro.
+
+2.5. Motor BM25 (apps/busqueda/bm25.py)
+
+    BM25(q, d) = Σ idf(t) * [ f(t,d) * (k1 + 1) ]
+                            / [ f(t,d) + k1 * (1 - b + b * |d| / avgdl) ]
+
+    idf(t) = ln( (N - df + 0.5) / (df + 0.5) + 1 )
+
+    Parámetros: k1 = 1.5, b = 0.75 (valores clásicos de Robertson y
+    Zaragoza). Son configurables y se registran en
+    consultas.parametros_bm25 junto con N y avgdl para reproducibilidad.
+
+    Se suma 1 dentro del logaritmo para evitar IDF negativos cuando un
+    término aparece en más de la mitad del repositorio.
+
+2.6. Ejecución comparativa (apps/busqueda/comparador.py)
+
+    ejecutar_busqueda_comparativa() construye el índice UNA vez y lo
+    comparte entre los tres motores, ejecuta cada uno y devuelve
+    resultados, parámetros y tiempos por método.
+
+    Tiempos medidos por separado:
+        ejecución de cada motor, construcción del índice y total.
+
+------------------------------------------------------------------------------
+3. DECISIONES DE DISEÑO DEL MÓDULO DE CARGA
+------------------------------------------------------------------------------
+
+3.1. Flujo implementado
+
+    1. El usuario abre "Agregar trabajo" desde el menú superior.
+    2. En la parte superior del formulario selecciona un PDF.
+    3. El servidor guarda el archivo en storage/pdf/ con nombre único
+       (uuid + nombre saneado).
+    4. Se ejecutan internamente validacion_pdf, extraccion_pdf y
+       metadatos_pdf.
+    5. Los datos identificados llenan el formulario (apps/documentos/
+       precarga_formulario.py).
+    6. El usuario revisa y corrige.
+    7. Al pulsar Guardar se calculan los campos normalizados y el
+       texto_busqueda_combinado, y se escribe en PostgreSQL.
+
+3.2. Separación original / normalizado
+
+    La interfaz muestra y edita los valores ORIGINALES. Al guardar, el
+    repositorio calcula las versiones normalizadas con la misma función
+    que usan los motores (normalizar_texto), de modo que lo almacenado y
+    lo buscado son exactamente comparables.
+
+3.3. Campos que el formulario administra
+
+    Titulo, tipo de trabajo, nivel académico, programa de postgrado
+    (nombre, versión, gestión, paralelo), autor, tutor, asesor, revisor
+    (con sus designaciones académicas), año, resumen, palabras clave,
+    abstract, keywords, objetivo general, hipótesis, resultados,
+    conclusiones, nombre del archivo, ruta, estado de registro,
+    finalidad académica, ubicación, revisión manual y observaciones.
+
+    El texto_busqueda_combinado se muestra en SOLO LECTURA: lo genera el
+    servidor y el usuario no debe editarlo.
+
+3.4. Botones del formulario
+
+    Guardar    inserta el documento.
+    Limpiar    vacía todos los campos (JavaScript, sin enviar el formulario).
+    Modificar  visible al editar un documento existente; aplica los cambios.
+
+3.5. Participantes y restricción de un autor
+
+    Al guardar se sincronizan las filas de documento_personas: se eliminan
+    las relaciones previas y se vuelven a crear para autor, tutor, asesor y
+    revisor. Las personas se reutilizan por nombre normalizado para no
+    duplicarlas en la tabla personas.
+
+    La restricción uq_documento_un_autor de la base de datos limita a un
+    autor por documento, lo que coincide con el formulario (un campo).
+
+3.6. Eliminación de documentos con evidencia experimental
+
+    eliminar_documento() rechaza la eliminación si el documento tiene
+    resultados de búsqueda o juicios de relevancia (ON DELETE RESTRICT),
+    para no perder la evidencia de la tesis. Se informa al usuario y se
+    sugiere cambiar el estado a OBSERVADO.
+
+------------------------------------------------------------------------------
+4. ARCHIVOS CREADOS O MODIFICADOS EN ESTE SPRINT
+------------------------------------------------------------------------------
+
+4.1. Nuevos: motores de búsqueda
+
+    apps/busqueda/__init__.py
+    apps/busqueda/preprocesamiento.py
+    apps/busqueda/base.py
+    apps/busqueda/booleano.py
+    apps/busqueda/tfidf.py
+    apps/busqueda/bm25.py
+    apps/busqueda/comparador.py
+
+4.2. Nuevos: carga de trabajos
+
+    apps/documentos/precarga_formulario.py
+    apps/web/routes_documentos.py
+    apps/web/templates/documento_formulario.html
+    apps/web/templates/documentos_lista.html
+
+4.3. Modificados
+
+    apps/__init__.py
+        Corrigido: antes era apps/_init__.py (nombre incorrecto).
+    apps/web/app.py
+        Registro del blueprint bp_documentos.
+    apps/web/routes_busqueda.py
+        Se conecta ejecutar_busqueda_comparativa; se lee el operador
+        booleano; se pasan los tiempos de ejecución a la vista.
+    apps/web/templates/base.html
+        Menú superior: Buscar, Trabajos y botón "+ Agregar trabajo".
+    apps/web/templates/busqueda.html
+        Selector de operador booleano, contador por columna y resumen de
+        ejecución con tiempos.
+    apps/documentos/repositorio_documentos.py  (versión 2.0)
+        Nuevas funciones: obtener_documentos_para_edicion(),
+        obtener_documentos_para_busqueda(), guardar_documento(),
+        eliminar_documento(), normalizar_campo(), normalizar_lista(),
+        _calcular_campos_derivados(), _sincronizar_personas().
+    static/css/estilos.css
+        Secciones 10 a 15: menú, formulario de carga, rejilla, listado,
+        insignias de estado, contador de columna y resumen de ejecución.
+    static/js/app.js
+        Botón Limpiar y estado de carga del PDF.
+
+4.4. Nuevos: base de datos
+
+    database/06_columnas_abstract_keywords.sql
+        Agrega a documentos: abstract y keywords originales y
+        normalizados; programa de postgrado y sus datos administrativos;
+        finalidad académica, ubicación, requiere_revision_manual y
+        observaciones_procesamiento.
+        Motivo: metadatos_pdf.py 3.3 ya extraía estos datos, pero la tabla
+        no tenía columnas para ellos. Además, el abstract y las keywords
+        permiten recuperar documentos con consultas en inglés.
+
+4.5. Nuevos: herramientas de prueba
+
+    tools/probar_motores.py
+        Verificación de las fórmulas con un corpus controlado y valores
+        calculados a mano.
+    tools/probar_motores_bd.py
+        Búsquedas de prueba contra el repositorio real.
+    tools/probar_carga.py
+        Flujo completo de carga: 14 verificaciones.
+    tools/generar_pdfs_prueba.py
+        Genera tres PDFs con carátulas UMSA reales (pregrado, postgrado
+        y proyecto de grado) para probar la extracción.
+    tools/cargar_pdfs_demo.py
+        Carga los tres PDFs en el repositorio mediante la aplicación web.
+    tools/recalcular_indexacion.py
+        Recalcula normalizados y texto combinado de los documentos
+        existentes cuando cambia la lógica de indexación.
+    tools/qa_completo.mjs
+        Verificación visual de menú, búsqueda, formulario y lista.
+
+------------------------------------------------------------------------------
+5. PRUEBAS REALIZADAS Y RESULTADOS
+------------------------------------------------------------------------------
+
+5.1. Verificación de las fórmulas (tools/probar_motores.py)
+
+    PREPROCESAMIENTO
+    - normalizar_texto("Sistemas de Información Geográfica")
+      -> "sistemas de informacion geografica"                 OK
+    - procesar_texto quita stopwords                          OK
+    - reducir_termino: sistemas->sistema, informacion->informa,
+      redes->rede                                             OK
+    - construir_texto_busqueda_combinado respeta el orden      OK
+
+    BOOLEANO
+    - "recuperacion neuronales" con OR -> {1,2,3,4}            OK
+    - mismos términos con AND -> {} (sin coincidencias)         OK
+    - "recuperacion AND informacion" -> {1,2,3}                 OK
+    - "recuperacion NOT informacion" -> {}                      OK
+    - "recuperacion NOT tfidf" -> {1,3}                         OK
+    - prefijo "sistema" alcanza "sistemas"                      OK
+
+    TF-IDF
+    - idf("informacion") = ln(6/4)+1 = 1.405465                 OK
+    - idf("profundo") > idf("informacion") (término más raro)   OK
+    - tf("informacion", d1) = 1/4 = 0.25                        OK
+    - similitudes calculadas en [0, 1]                          OK
+
+    BM25
+    - parámetros k1=1.5, b=0.75                                 OK
+    - idf("informacion") = ln(2.5/3.5+1)                        OK
+    - aporte de un término con f=1, |d|=avgdl es igual al idf   OK
+    - penalización por longitud comprobada                      OK
+
+    COMPARADOR
+    - estructura común en los tres métodos                      OK
+    - tiempos por método registrados                            OK
+
+    CASOS LÍMITE
+    - consulta vacía o solo espacios -> []                      OK
+    - corpus vacío -> []                                        OK
+
+    RESULTADO: todas las verificaciones superadas.
+
+5.2. Flujo de carga (tools/probar_carga.py)
+
+     1. Ingreso                                                  OK
+     2. Menú contiene "Agregar trabajo" y enlaza a /documentos/nuevo  OK
+     3. Formulario con input file, campos, Guardar/Limpiar/Modificar  OK
+     4. Precarga desde PDF real: título, autor, tutor, revisor,
+        año, tipo, nivel y palabras clave                        OK
+     5. Guardado (redirección a la lista)                        OK
+     6. Normalizados y texto combinado en la base de datos       OK
+     7. Personas con roles AUTOR, TUTOR, REVISOR                 OK
+     8. Documento presente en el listado                         OK
+     9. Búsqueda devuelve el documento en las tres columnas      OK
+    10. Modificación actualiza título y revisor                  OK
+    11. Página de detalle muestra los datos corregidos           OK
+    12. Eliminación                                             OK
+    13. Título vacío devuelve 400                                OK
+    14. Archivo que no es PDF devuelve 400                       OK
+
+    RESULTADO: 14/14 pruebas superadas.
+
+5.3. Búsquedas contra el repositorio real (3 documentos cargados)
+
+    Consultas probadas: recuperación de información; tfidf bm25 booleano;
+    redes neuronales aprendizaje; bibliotecas digitales; maestría;
+    documentos académicos clasificación.
+
+    Los tres métodos devuelven resultados coherentes con el contenido de
+    los documentos; TF-IDF y BM25 ordenan por puntaje, y el Booleano
+    devuelve conjuntos comparables.
+
+5.4. Verificación visual en navegador
+
+    - Menú: Buscar, Trabajos, "+ Agregar trabajo".
+    - Búsqueda real: tres columnas con títulos, autores, años y puntajes.
+    - Formulario de carga: botón de PDF arriba, botones al final.
+    - Lista de documentos con estados.
+    - Resultado: 0 errores de consola, 0 peticiones fallidas.
+
+------------------------------------------------------------------------------
+6. DEFECTOS ENCONTRADOS Y CORREGIDOS
+------------------------------------------------------------------------------
+
+6.1. El autor no entraba al texto_busqueda_combinado
+
+    Síntoma: buscar por el nombre del autor no recuperaba su documento.
+    Causa: _calcular_campos_derivados construía el texto combinado con los
+    nombres de COLUMNA (autor_normalizado), pero el formulario entrega los
+    nombres de CAMPO (autor_original), que no coincidían.
+    Corrección: se normalizan explícitamente las personas y se arma un
+    diccionario con las claves de columna antes de la concatenación. Se
+    incluyen autor, tutor, asesor y revisor, además de sus designaciones.
+    Archivo: apps/documentos/repositorio_documentos.py
+
+6.2. El programa de postgrado no se indexaba
+
+    Síntoma: la consulta "maestría" devolvía cero resultados aunque el
+    documento fuera de maestría.
+    Causa: construir_texto_busqueda_combinado no incluía
+    programa_postgrado_normalizado.
+    Corrección: se agregó CAMPOS_PROGRAMA al orden de concatenación.
+    Archivos: apps/busqueda/preprocesamiento.py,
+              apps/documentos/repositorio_documentos.py
+    Para aplicar el cambio a los documentos ya cargados se creó
+    tools/recalcular_indexacion.py.
+
+6.3. Semántica incorrecta de NOT en el motor Booleano
+
+    Síntoma: "recuperacion NOT informacion" devolvía todos los documentos
+    sin "informacion", incluidos los que no contenían "recuperacion".
+    Causa: el término negado se convertía en el complemento del conjunto
+    y, al combinarse con OR, se unía al acumulado.
+    Corrección: NOT se aplica como exclusión: se restan del acumulado los
+    documentos que contienen el término. El complemento solo se usa si la
+    negación es el primer elemento de la consulta.
+    Archivo: apps/busqueda/booleano.py
+
+6.4. Stemming incorrecto del plural "-es"
+
+    Síntoma: "redes" -> "red" y "bases" -> "bes", por recortar dos letras.
+    Corrección: la regla de -s con raíz mínima se ajustó; ahora "redes" ->
+    "rede", "bases" -> "base", "sistemas" -> "sistema". Se documentó que
+    la raíz debe ser consistente, no morfológicamente correcta.
+    Archivo: apps/busqueda/preprocesamiento.py
+
+6.5. La barra de botones del formulario tapaba campos
+
+    Síntoma (detectado en la captura): "Guardar/Limpiar/Modificar"
+    flotaban sobre el formulario y ocultaban "Tipo de trabajo" y
+    "Nivel académico".
+    Causa: position: sticky en .panel-botones-finales, de altura irregular
+    por los párrafos de ayuda.
+    Corrección: la barra se dejó en el flujo normal, al final del
+    formulario.
+    Archivo: static/css/estilos.css
+
+    IMPORTANTE: este defecto también se detectó solo mirando la captura.
+
+6.6. Concordancia "1 resultados"
+
+    Corrección: el contador de columna ahora usa singular cuando hay un
+    único resultado.
+    Archivo: apps/web/templates/busqueda.html
+
+6.7. Tiempo total engañoso
+
+    Síntoma: el tiempo total de la consulta incluía la carga de documentos
+    desde PostgreSQL, y superaba ampliamente la suma de los tres motores.
+    Corrección: se separó el tiempo de construcción del índice y se
+    informan los tres tiempos por método de forma independiente.
+    Archivos: apps/busqueda/comparador.py,
+              apps/web/templates/busqueda.html
+
+6.8. Script de demostración leía mal los <select>
+
+    Causa: el script de carga buscaba value="..." en un <select>, que no
+    tiene ese atributo; el nivel académico quedaba vacío.
+    Corrección: se recupera la opción con el atributo selected.
+    Archivos: tools/cargar_pdfs_demo.py,
+              tools/corregir_niveles_demo.py
+    Aclaración: el formulario web sí funcionaba correctamente; el error
+    estaba únicamente en el script de prueba.
+
+------------------------------------------------------------------------------
+7. OBSERVACIONES METODOLÓGICAS PARA LA TESIS
+------------------------------------------------------------------------------
+
+7.1. Es válido comparar los métodos solo si comparten texto, preprocesamiento
+     y límite. El prototipo lo garantiza por construcción (base.py).
+
+7.2. El Booleano no produce ranking. El orden usado (cantidad de términos
+     coincidentes) es una decisión del prototipo y debe declararse, junto
+     con la elección de OR como operador por defecto.
+
+7.3. TF-IDF y BM25 difieren en dos puntos que conviene destacar en el
+     análisis: saturación de la frecuencia (BM25 la satura, TF-IDF no) y
+     normalización por longitud (BM25 la suaviza con b; TF-IDF la aplica
+     directamente en el TF).
+
+7.4. El stemming ligero se aplica igual a los tres métodos, por lo que no
+     favorece a ninguno, pero debe describirse en el capítulo de
+     metodología.
+
+7.5. La precarga automática deja constancia de qué campos requieren
+     revisión (requiere_revision_manual y campos_pendientes). Esto permite
+     medir cuántos documentos necesitaron corrección humana, dato relevante
+     para el capítulo de resultados.
+
+------------------------------------------------------------------------------
+8. PENDIENTE PARA EL SIGUIENTE SPRINT
+------------------------------------------------------------------------------
+
+- Registrar en la base de datos cada consulta y los resultados de los tres
+  métodos (tablas consultas y resultados_busqueda).
+- Implementar la evaluación de relevancia (escala 1 a 10) desde las
+  columnas de resultados y desde la página de detalle.
+- Calcular precisión, recall y F1 por consulta y método, y almacenarlos en
+  metricas_evaluacion.
+- Contraste estadístico de la hipótesis (Friedman y Wilcoxon).
+- Gráficos de resultados.
+
+------------------------------------------------------------------------------
+9. ESTADO AL CIERRE DEL SPRINT
+------------------------------------------------------------------------------
+
+    Motor Booleano ............... IMPLEMENTADO Y VERIFICADO
+    Motor TF-IDF ................. IMPLEMENTADO Y VERIFICADO
+    Motor BM25 ................... IMPLEMENTADO Y VERIFICADO
+    Preprocesamiento común ....... IMPLEMENTADO Y VERIFICADO
+    Texto combinado .............. IMPLEMENTADO Y VERIFICADO
+    Módulo de carga de trabajos .. IMPLEMENTADO Y VERIFICADO
+    Menú "Agregar trabajo" ....... IMPLEMENTADO Y VERIFICADO
+    Búsqueda en 3 columnas ....... OPERATIVA CON DATOS REALES
+    Registro de consultas ........ PENDIENTE
+    Juicios de relevancia ........ PENDIENTE (controles presentes)
+    Métricas y estadística ....... PENDIENTE
+
+===============================================================================
+FIN DEL REGISTRO DEL SPRINT 02
+===============================================================================

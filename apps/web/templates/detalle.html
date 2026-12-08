@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{#
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+ARCHIVO: apps/web/templates/detalle.html
+VERSIÓN: 1.0
+FECHA: 08/12/2026
+
+DESCRIPCIÓN:
+    Página de detalle de un trabajo de grado.
+
+    Se abre en una pestaña nueva del navegador cuando el usuario hace
+    clic en el título de un resultado (target="_blank" en el enlace).
+
+    Muestra:
+        - Título
+        - Autor
+        - Tutor
+        - Asesor y revisor (si existen)
+        - Año
+        - Resumen
+        - Palabras clave
+
+    Al pie se ubican las acciones de evaluación de relevancia
+    (escala 1 a 10), modificación y eliminación del documento.
+
+VARIABLES RECIBIDAS:
+    documento: diccionario con los datos del documento (o None si no existe).
+===============================================================================
+#}
+
+{% block titulo %}Detalle del documento - {{ nombre_aplicacion }}{% endblock %}
+
+{% block contenido %}
+
+{# =====================================================================
+   DOCUMENTO NO ENCONTRADO
+   ===================================================================== #}
+{% if not documento %}
+
+<section class="panel">
+
+    <h1 class="titulo-pagina">Documento no encontrado</h1>
+
+    <p class="texto-introduccion">
+        El trabajo de grado solicitado no existe en el repositorio
+        o fue eliminado.
+    </p>
+
+    <a class="boton boton-secundario" href="{{ url_for('busqueda.pagina_busqueda') }}">
+        Volver a la búsqueda
+    </a>
+
+</section>
+
+{% else %}
+
+{# =====================================================================
+   DATOS DEL DOCUMENTO
+   ===================================================================== #}
+<section class="panel panel-detalle">
+
+    <p class="etiqueta-documento">
+        {{ documento.tipo_trabajo or 'Trabajo de grado' }}
+        {% if documento.nivel_academico %}
+            &mdash; {{ documento.nivel_academico }}
+        {% endif %}
+    </p>
+
+    <h1 class="titulo-documento">
+        {{ documento.titulo }}
+    </h1>
+
+    <table class="tabla-detalle">
+
+        <tbody>
+
+            <tr>
+                <th>Autor</th>
+                <td>
+                    {% for autor in documento.autores %}
+                        {{ autor.nombre }}{% if not loop.last %}, {% endif %}
+                    {% else %}
+                        <span class="valor-ausente">No registrado</span>
+                    {% endfor %}
+                </td>
+            </tr>
+
+            <tr>
+                <th>Tutor</th>
+                <td>
+                    {% for tutor in documento.tutores %}
+                        {{ tutor.nombre }}{% if not loop.last %}, {% endif %}
+                    {% else %}
+                        <span class="valor-ausente">No registrado</span>
+                    {% endfor %}
+                </td>
+            </tr>
+
+            {% if documento.asesores %}
+            <tr>
+                <th>Asesor</th>
+                <td>
+                    {% for asesor in documento.asesores %}
+                        {{ asesor.nombre }}{% if not loop.last %}, {% endif %}
+                    {% endfor %}
+                </td>
+            </tr>
+            {% endif %}
+
+            {% if documento.revisores %}
+            <tr>
+                <th>Revisor</th>
+                <td>
+                    {% for revisor in documento.revisores %}
+                        {{ revisor.nombre }}{% if not loop.last %}, {% endif %}
+                    {% endfor %}
+                </td>
+            </tr>
+            {% endif %}
+
+            <tr>
+                <th>Año</th>
+                <td>
+                    {% if documento.anio %}
+                        {{ documento.anio }}
+                    {% else %}
+                        <span class="valor-ausente">No registrado</span>
+                    {% endif %}
+                </td>
+            </tr>
+
+        </tbody>
+
+    </table>
+
+    {# ----------------------------------------------------------------
+       RESUMEN
+       ---------------------------------------------------------------- #}
+    <div class="bloque-texto">
+
+        <h2 class="subtitulo">Resumen</h2>
+
+        {% if documento.resumen %}
+            <p class="texto-justificado">{{ documento.resumen }}</p>
+        {% else %}
+            <p class="valor-ausente">No registrado.</p>
+        {% endif %}
+
+    </div>
+
+    {# ----------------------------------------------------------------
+       PALABRAS CLAVE
+       ---------------------------------------------------------------- #}
+    <div class="bloque-texto">
+
+        <h2 class="subtitulo">Palabras clave</h2>
+
+        {% if documento.palabras_clave %}
+            <p class="lista-etiquetas">
+                {% if documento.palabras_clave is string %}
+                    {# Se muestran como etiquetas separadas por coma. #}
+                    {% for palabra in documento.palabras_clave.split(',') %}
+                        {% if palabra.strip() %}
+                            <span class="etiqueta">{{ palabra.strip() }}</span>
+                        {% endif %}
+                    {% endfor %}
+                {% else %}
+                    {% for palabra in documento.palabras_clave %}
+                        <span class="etiqueta">{{ palabra }}</span>
+                    {% endfor %}
+                {% endif %}
+            </p>
+        {% else %}
+            <p class="valor-ausente">No registradas.</p>
+        {% endif %}
+
+    </div>
+
+</section>
+
+{# =====================================================================
+   ACCIONES AL PIE DE LA PÁGINA
+   ===================================================================== #}
+<section class="panel panel-acciones">
+
+    <h2 class="subtitulo">Evaluación y administración</h2>
+
+    <div class="grupo-acciones">
+
+        {# ------------------------------------------------------------
+           EVALUACIÓN DE RELEVANCIA (escala 1 a 10)
+           ------------------------------------------------------------ #}
+        <div class="accion-relevancia">
+
+            <label for="relevancia-detalle">
+                Relevancia (1 a 10)
+            </label>
+
+            <input
+                type="range"
+                id="relevancia-detalle"
+                name="relevancia"
+                min="1"
+                max="10"
+                step="1"
+                value="5"
+                data-id-documento="{{ documento.id_documento }}"
+                class="control-relevancia"
+            >
+
+            <output for="relevancia-detalle" class="valor-relevancia">5</output>
+
+            <button
+                type="button"
+                class="boton boton-primario boton-guardar-relevancia"
+                data-id-documento="{{ documento.id_documento }}"
+            >
+                Guardar relevancia
+            </button>
+
+            <p class="texto-ayuda">
+                La relevancia se registra para la consulta actual.
+                Si accedió directamente a esta página, la evaluación
+                se guardará sin consulta asociada.
+            </p>
+
+        </div>
+
+        {# ------------------------------------------------------------
+           MODIFICAR Y ELIMINAR
+           ------------------------------------------------------------ #}
+        <div class="accion-administracion">
+
+            <a
+                class="boton boton-secundario"
+                href="#"
+                aria-disabled="true"
+                title="Disponible en la siguiente entrega"
+            >
+                Modificar
+            </a>
+
+            <button
+                type="button"
+                class="boton boton-peligro"
+                disabled
+                title="Disponible en la siguiente entrega"
+            >
+                Eliminar
+            </button>
+
+            <p class="texto-ayuda">
+                Las opciones de modificación y eliminación se habilitarán
+                cuando se integre el formulario de registro.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endif %}
+
+{% endblock %}

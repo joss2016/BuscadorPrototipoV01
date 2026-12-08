@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+ARCHIVO: static/favicon.svg
+VERSIÓN: 1.0
+FECHA: 08/12/2026
+
+DESCRIPCIÓN:
+    Icono del prototipo que se muestra en la pestaña del navegador.
+    Representa una lupa sobre un documento, alusiva a la búsqueda
+    de trabajos de grado.
+
+    Se utiliza formato SVG porque es vectorial (no se pixeliza),
+    pesa muy poco y no requiere archivos binarios adicionales.
+===============================================================================
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+
+    <!-- Fondo redondeado con el color institucional del prototipo. -->
+    <rect x="0" y="0" width="64" height="64" rx="12" fill="#1f4e79"/>
+
+    <!-- Hoja del documento. -->
+    <path d="M18 12 h20 l8 8 v32 h-28 z" fill="#ffffff"/>
+
+    <!-- Esquina doblada del documento. -->
+    <path d="M38 12 v8 h8 z" fill="#c9d9ea"/>
+
+    <!-- Líneas de texto. -->
+    <rect x="23" y="26" width="18" height="2.5" rx="1.2" fill="#8fa9c2"/>
+    <rect x="23" y="32" width="18" height="2.5" rx="1.2" fill="#8fa9c2"/>
+    <rect x="23" y="38" width="12" height="2.5" rx="1.2" fill="#8fa9c2"/>
+
+    <!-- Lupa de búsqueda. -->
+    <circle cx="42" cy="42" r="8" fill="none" stroke="#f2b544" stroke-width="4"/>
+    <line x1="47.5" y1="47.5" x2="54" y2="54" stroke="#f2b544" stroke-width="5" stroke-linecap="round"/>
+
+</svg>

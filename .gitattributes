@@ -3,11 +3,65 @@
 # PROYECTO: tesis_busquedav01
 # ARCHIVO: .gitattributes
 # DESCRIPCIÓN: Política de finales de línea del repositorio.
-# VERSIÓN: 1.0
-# FECHA: 06/12/2026
+# VERSIÓN: 1.1
+# FECHA: 08/12/2026
+
+# HISTORIAL
+# ----------
+# 06/12/2026 - Ver 1.0: forzar LF en todo el repositorio.
+# 08/12/2026 - Ver 1.1: ver nota sobre "CRLF will be replaced by LF".
+# ============================================================
+#
+# NOTA SOBRE EL AVISO DE GIT
+# --------------------------
+# Al ejecutar "git add ." en Windows aparecen mensajes como:
+#
+#   warning: in the working copy of '.env.example', CRLF will be
+#   replaced by LF the next time Git touches it
+#
+# NO ES UN ERROR. Es Git informando que el archivo está guardado en
+# disco con finales de línea CRLF (estilo Windows), y que al
+# confirmarlo (commit) se almacenará con LF (estilo Unix).
+#
+# El archivo queda versionado correctamente. Sin embargo, Git vuelve
+# a avisar en cada "git add" mientras el archivo en disco siga en
+# CRLF, porque el editor o el sistema lo guarda así.
+#
+# Hay dos formas de silenciarlo, según el objetivo:
+#
+#   A) MANTENER LF EN EL REPOSITORIO (recomendado si el repositorio
+#      se compartirá o se evaluará en otro equipo).
+#      Ya está configurado con "eol=lf" más abajo. Para que el aviso
+#      desaparezca de una vez, hay que renormalizar los archivos una
+#      sola vez desde la raíz del proyecto:
+#
+#          git add --renormalize .
+#          git commit -m "Normalizar finales de línea a LF"
+#
+#      Después del commit, los archivos en disco ya tendrán LF y el
+#      aviso no volverá a aparecer.
+#
+#   B) ADAPTAR GIT A WINDOWS (si todo el desarrollo ocurre en este
+#      equipo y no importa el formato final).
+#      Cambiar las reglas de este archivo a "eol=crlf" para los
+#      archivos de texto, o ejecutar una vez:
+#
+#          git config core.autocrlf true
+#
+#      Con esa opción Git guarda LF en el repositorio y CRLF en el
+#      directorio de trabajo, sin emitir avisos.
+#
+# RECOMENDACIÓN PARA ESTA TESIS:
+#      Usar la opción A. El prototipo se ejecuta en Windows y en Linux
+#      (servidor del laboratorio), y el código Python, SQL y HTML
+#      funciona igual con LF. Un repositorio con LF es consistente
+#      entre ambos y evita diferencias espurias en los diffs.
+#
+# Los archivos Python incluidos en este proyecto se guardan con LF.
+# Los archivos de la base de datos (.sql) también.
 # ============================================================
 
-# Normalizar los archivos de texto utilizando LF en Git.
+# Política general: normalizar a LF en el repositorio y en el disco.
 * text=auto eol=lf
 
 # Archivos de código fuente y configuración.
@@ -16,6 +70,7 @@
 *.html text eol=lf
 *.css text eol=lf
 *.js text eol=lf
+*.mjs text eol=lf
 *.json text eol=lf
 *.md text eol=lf
 *.txt text eol=lf
@@ -24,14 +79,26 @@
 *.toml text eol=lf
 *.ini text eol=lf
 *.cfg text eol=lf
-*.gitignore text eol=lf
-*.gitattributes text eol=lf
+
+# Git reconoce .gitignore y .gitattributes sin extensión.
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# Scripts de Windows: se conservan con CRLF porque cmd.exe y
+# PowerShell los esperan así.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
 
 # Archivos binarios: no convertir finales de línea.
 *.pdf binary
 *.png binary
 *.jpg binary
 *.jpeg binary
+*.gif binary
+*.svg text eol=lf
+*.ico binary
 *.zip binary
 *.xlsx binary
 *.docx binary
+*.onnx binary
