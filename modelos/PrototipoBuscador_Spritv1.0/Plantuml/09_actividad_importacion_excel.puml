@@ -1,0 +1,52 @@
+@startuml 09_actividad_importacion_excel
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Actividad - Importación masiva desde Excel
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Actividad - Importación de trabajos desde un archivo Excel
+
+start
+
+:Usuario abre el módulo "Importar\ny selecciona un archivo .xlsx";
+
+:Guardar temporalmente en storage/importaciones/;
+
+:Leer la primera fila (cabeceras);
+if (¿Tiene cabeceras válidas\ny columna de título?) then (no)
+    :Informar el error;
+    stop
+else (sí)
+    :Asociar cada columna con su campo\nsin depender del orden\n(sinónimos admitidos);
+endif
+
+:Leer las filas de datos\n(descarta filas vacías);
+
+while (¿Hay filas por procesar?) is (sí)
+    :Convertir la fila en datos del documento\n(título, autor, tutor, revisor, asesor,\naño, código, nivel...);
+    if (¿La fila tiene título?) then (no)
+        :Registrar en "con_error";
+    else (sí)
+        :Normalizar el código de biblioteca;
+        if (¿Existe documento con ese código?) then (sí)
+            :Registrar en "duplicadas" (se omite);
+        else (no)
+            if (¿Existe mismo título y autor?) then (sí)
+                :Completar SOLO los campos vacíos\ndel documento existente;
+                :Registrar en "completadas";
+            else (no)
+                :Crear documento nuevo\n(estado INCOMPLETO, origen EXCEL);
+                :Registrar en "importadas";
+            endif
+        endif
+    endif
+endwhile (no)
+
+:Registrar la auditoría en importaciones_excel;
+
+:Mostrar resumen tabulado:\nimportadas, duplicadas, completadas,\ncon error y columnas ignoradas;
+
+stop
+
+@enduml

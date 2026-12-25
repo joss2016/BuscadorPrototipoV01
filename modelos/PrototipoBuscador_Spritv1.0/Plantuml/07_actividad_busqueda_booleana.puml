@@ -1,0 +1,56 @@
+@startuml 07_actividad_busqueda_booleana
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Actividad - Búsqueda con el método Booleano
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Actividad - Método Booleano (AND -> OR con respaldo)
+
+start
+
+:Usuario escribe la consulta\ny elige el operador (OR o AND);
+
+:Normalizar el texto\n(minúsculas, sin tildes, sin puntuación);
+
+:Separar cada pieza en\nOPERADOR (AND/OR/NOT) o TÉRMINO;
+
+:Reducir cada término\n(raíz morfológica);
+
+:Para cada término, obtener\nlos documentos que lo contienen\n(término literal + variantes);
+
+:Estructurar el conjunto de la expresión\nsegún los operadores explícitos\no el operador elegido;
+
+if (¿Operador expresado explícitamente?) then (sí)
+    :Respetar la expresión tal cual;
+else (no)
+    :Evaluar con el operador elegido;
+    if (¿Conjunto vacío?) then (sí)
+        :Repetir la evaluación\ncon el operador alterno
+        (AND <-> OR);
+        :Resultado = conjunto alterno\n(se marca respaldo);
+    else (no)
+        :Conservar el resultado;
+    endif
+endif
+
+if (¿Conjunto vacío?) then (sí)
+    :Devolver lista vacía
+    (columna sin resultados);
+    stop
+else (no)
+    :Quitar documentos repetidos
+    (un documento nunca aparece dos veces);
+    :Ordenar por:
+    1) cantidad de términos coincidentes
+    2) cobertura del documento
+    3) id_documento (orden determinista);
+    :Recortar al límite solicitado;
+    :Construir cada resultado con
+    puntaje, detalle y operador aplicado;
+    :Devolver resultados;
+endif
+
+stop
+
+@enduml

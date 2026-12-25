@@ -1,0 +1,100 @@
+flowchart TB
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Paquetes - Estructura del proyecto (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    subgraph Web["apps.web - Presentación"]
+        RUsr["routes_usuarios"]
+        RBus["routes_busqueda"]
+        RDoc["routes_documentos"]
+        REva["routes_evaluacion"]
+        Tpl["templates (vistas HTML)"]
+        Static["static (css, js)"]
+    end
+
+    subgraph Busqueda["apps.busqueda - Motores de recuperación"]
+        Pre["preprocesamiento"]
+        Base["base (MotorBusqueda)"]
+        Bool["booleano"]
+        Tfidf["tfidf"]
+        Bm25["bm25"]
+        Comp["comparador"]
+    end
+
+    subgraph Documentos["apps.documentos - Gestión documental"]
+        Repo["repositorio_documentos"]
+        Dup["duplicados"]
+        Prec["precarga_formulario"]
+        Excel["importacion_excel"]
+        Meta["metadatos_pdf"]
+        Extr["extraccion_pdf"]
+        Val["validacion_pdf"]
+        Nomb["nombres"]
+    end
+
+    subgraph Evaluacion["apps.evaluacion - Evaluación"]
+        RepoE["repositorio_evaluacion"]
+        Met["metricas"]
+        Est["estadistica"]
+    end
+
+    subgraph Usuarios["apps.usuarios - Usuarios"]
+        RepoU["repositorio_usuarios"]
+    end
+
+    subgraph Datos["apps.db - Acceso a datos"]
+        DbConn["conexion_bd"]
+    end
+
+    BD[("PostgreSQL<br/>tesis_busquedav01")]
+    Storage["storage/<br/>(pdf, importaciones)"]
+
+    Tpl --> RUsr
+    Tpl --> RBus
+    Tpl --> RDoc
+    Tpl --> REva
+    Static --> Tpl
+
+    RUsr --> RepoU
+    RBus --> Comp
+    RBus --> RepoE
+    RBus --> Repo
+    RDoc --> Prec
+    RDoc --> Repo
+    RDoc --> Dup
+    RDoc --> Excel
+    REva --> RepoE
+    REva --> Met
+    REva --> Est
+
+    Comp --> Base
+    Comp --> Bool
+    Comp --> Tfidf
+    Comp --> Bm25
+    Comp --> Pre
+    Bool --> Base
+    Tfidf --> Base
+    Bm25 --> Base
+    Base --> Pre
+
+    Prec --> Dup
+    Prec --> Repo
+    Prec --> Meta
+    Prec --> Extr
+    Prec --> Val
+    Meta --> Extr
+    Meta --> Nomb
+    Excel --> Dup
+    Excel --> Repo
+
+    RepoE --> DbConn
+    Met --> RepoE
+    Met --> DbConn
+    Est --> Met
+    RepoU --> DbConn
+    Repo --> DbConn
+    Dup --> DbConn
+    DbConn --> BD
+    Extr --> Storage

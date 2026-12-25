@@ -1,0 +1,62 @@
+sequenceDiagram
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Secuencia - Búsqueda comparativa (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    autonumber
+
+    actor U as Usuario
+    participant N as Navegador (búsqueda)
+    participant C as Controlador de búsqueda
+    participant Comp as Comparador de motores
+    participant B as Motor Booleano
+    participant T as Motor TF-IDF
+    participant M as Motor BM25
+    participant E as Repositorio de evaluación
+    participant DB as PostgreSQL
+
+    U->>N: escribe la consulta y elige operador (OR / AND)
+    N->>C: POST /busqueda (consulta, operador)
+    C->>C: valida sesión y parámetros (página, tamaño)
+
+    C->>Comp: ejecutar_busqueda_comparativa(consulta, limite, operador)
+    Comp->>DB: obtener_documentos_para_busqueda()
+    DB-->>Comp: documentos con texto combinado
+
+    Comp->>Comp: construir_indice_invertido(documentos)
+    Comp->>Comp: instancia los tres motores con el mismo índice
+
+    Comp->>B: buscar(consulta, limite, operador)
+    B->>B: analizar_consulta() (normaliza, operadores, reduce términos)
+    B->>B: _evaluar(elementos, operador)
+    B->>B: obtener_posting_compatible() (literal + variantes)
+    alt sin resultados y sin operadores explícitos
+        B->>B: _evaluar(elementos, operador alterno) respaldo AND->OR
+    end
+    B-->>Comp: resultados ordenados (puntaje, cobertura, detalle)
+
+    Comp->>T: buscar(consulta, limite)
+    T->>T: calcula TF, IDF y similitud coseno
+    T-->>Comp: resultados ordenados por similitud
+
+    Comp->>M: buscar(consulta, limite)
+    M->>M: calcula BM25 (k1=1.5, b=0.75)
+    M-->>Comp: resultados ordenados por puntaje
+
+    Comp-->>C: resultados de los tres métodos + parámetros + tiempos
+
+    C->>E: registrar_consulta(consulta, parámetros de cada método)
+    E->>DB: INSERT en consultas
+    DB-->>E: id_consulta
+    E-->>C: id_consulta
+
+    C->>E: registrar_resultados(id_consulta, primeros 10 de cada método)
+    E->>DB: INSERT en resultados_busqueda
+
+    C->>C: pagina los resultados y recorta la página solicitada
+    C-->>N: página con tres columnas
+    N-->>U: muestra resultados comparados
+
+    Note over C,DB: La consulta se registra con los parámetros de cada método (incluido el operador aplicado) para reproducir el experimento.

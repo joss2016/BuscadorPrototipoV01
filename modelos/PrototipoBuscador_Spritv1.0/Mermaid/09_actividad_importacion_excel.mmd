@@ -1,0 +1,36 @@
+flowchart TD
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Actividad - Importación desde Excel (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    Inicio([Inicio]) --> Abre["Usuario abre 'Importar'<br/>y selecciona un archivo .xlsx"]
+    Abre --> Guarda["Guardar temporalmente en storage/importaciones/"]
+    Guarda --> Cabeceras["Leer la primera fila (cabeceras)"]
+    Cabeceras --> Validas{"¿Cabeceras válidas<br/>y columna de título?"}
+
+    Validas -- no --> Error["Informar el error"] --> Fin([Fin])
+
+    Validas -- sí --> Mapea["Asociar cada columna con su campo<br/>(sinónimos admitidos, sin depender del orden)"]
+    Mapea --> Filas["Leer las filas de datos<br/>(descarta filas vacías)"]
+    Filas --> Hay{"¿Hay filas por procesar?"}
+
+    Hay -- sí --> Convierte["Convertir la fila en datos del documento<br/>(título, autor, tutor, revisor, asesor, año, código, nivel)"]
+    Convierte --> Titulo{"¿La fila tiene título?"}
+    Titulo -- no --> ConError["Registrar en 'con_error'"] --> Hay
+
+    Titulo -- sí --> Normaliza["Normalizar el código de biblioteca"]
+    Normaliza --> Codigo{"¿Existe documento<br/>con ese código?"}
+    Codigo -- sí --> Duplicada["Registrar en 'duplicadas' (se omite)"] --> Hay
+
+    Codigo -- no --> TituloAutor{"¿Existe mismo<br/>título y autor?"}
+    TituloAutor -- sí --> Completa["Completar SOLO campos vacíos<br/>del documento existente"]
+    Completa --> Completada["Registrar en 'completadas'"] --> Hay
+
+    TituloAutor -- no --> Crea["Crear documento nuevo<br/>(INCOMPLETO, origen EXCEL)"]
+    Crea --> Importada["Registrar en 'importadas'"] --> Hay
+
+    Hay -- no --> Auditoria["Registrar auditoría en importaciones_excel"]
+    Auditoria --> Resumen["Mostrar resumen tabulado:<br/>importadas, duplicadas, completadas,<br/>con error y columnas ignoradas"]
+    Resumen --> Fin

@@ -1,0 +1,46 @@
+flowchart TD
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Actividad - Búsqueda con el método Booleano (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    Inicio([Inicio]) --> Escribe
+    Escribe["Usuario escribe la consulta<br/>y elige el operador (OR o AND)"]
+    Escribe --> Normaliza
+
+    Normaliza["Normalizar el texto<br/>(minúsculas, sin tildes, sin puntuación)"]
+    Normaliza --> Separa
+
+    Separa["Separar cada pieza en<br/>OPERADOR (AND/OR/NOT) o TÉRMINO"]
+    Separa --> Reduce
+
+    Reduce["Reducir cada término<br/>(raíz morfológica)"]
+    Reduce --> Posting
+
+    Posting["Para cada término, obtener documentos<br/>(término literal + variantes)"]
+    Posting --> Estructura
+
+    Estructura["Estructurar el conjunto de la expresión<br/>según operadores explícitos o el operador elegido"]
+    Estructura --> Explicitos
+
+    Explicitos{"¿Operador expresado<br/>explícitamente?"}
+    Explicitos -- sí --> Respeta["Respetar la expresión tal cual"]
+    Explicitos -- no --> Evalua["Evaluar con el operador elegido"]
+    Evalua --> Vacio1{"¿Conjunto vacío?"}
+    Vacio1 -- sí --> Respaldo["Repetir con el operador alterno<br/>(AND ↔ OR) y marcar respaldo"]
+    Vacio1 -- no --> Conserva["Conservar el resultado"]
+    Respeta --> Vacio2
+    Respaldo --> Vacio2
+    Conserva --> Vacio2
+
+    Vacio2{"¿Conjunto vacío?"}
+    Vacio2 -- sí --> SinResultados["Devolver lista vacía<br/>(columna sin resultados)"]
+    SinResultados --> Fin([Fin])
+
+    Vacio2 -- no --> Unicos["Quitar documentos repetidos<br/>(nunca aparece dos veces)"]
+    Unicos --> Ordena["Ordenar por:<br/>1) cantidad de coincidencias<br/>2) cobertura del documento<br/>3) id_documento (determinista)"]
+    Ordena --> Recorta["Recortar al límite solicitado"]
+    Recorta --> Construye["Construir cada resultado con<br/>puntaje, detalle y operador aplicado"]
+    Construye --> Devuelve["Devolver resultados"]
+    Devuelve --> Fin

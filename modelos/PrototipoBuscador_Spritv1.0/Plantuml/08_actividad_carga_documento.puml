@@ -1,0 +1,77 @@
+@startuml 08_actividad_carga_documento
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Actividad - Carga de un trabajo de grado (manual o PDF)
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Actividad - Carga y modificación de un trabajo de grado
+
+start
+
+:Usuario abre "Agregar trabajo";
+
+if (¿Selecciona un archivo PDF?) then (sí)
+    :Guardar el PDF en storage/pdf/;
+    :Extraer código de biblioteca del nombre\nde archivo (sin prefijo uuid_);
+    :Calcular hash SHA-256 y huella de metadatos;
+    :Buscar trabajo registrado por:\n1) hash  2) código  3) huella;
+
+    if (¿Trabajo ya registrado?) then (sí)
+        :Cargar datos registrados del documento;
+        :Extraer texto del PDF\n(validación y extracción);
+        if (¿PDF legible?) then (sí)
+            :Identificar metadatos del PDF\n(título, autor, tutor, año, resumen...);
+            :Registrar valores previos por campo\n(se mostrarán bajo cada etiqueta);
+            :Fusionar: el PDF completa los campos vacíos;
+            :Cargar en el formulario lo extraído del PDF;
+            :Abrir en modo edición del documento existente;
+        else (no)
+            :Mostrar errores de lectura;\nconservar los datos registrados;
+        endif
+    else (no)
+        :Validar y extraer texto del PDF;
+        if (¿PDF legible?) then (sí)
+            :Identificar metadatos del PDF;
+            :Cargar el formulario con los datos extraídos;
+        else (no)
+            :Mostrar errores de lectura;\nvaciar el formulario;
+        endif
+    endif
+else (no)
+    :Formulario vacío\n(o datos registrados si se edita);
+endif
+
+:Usuario revisa, corrige y completa\nlos campos del formulario;
+
+:Usuario pulsa "Guardar" o "Guardar cambios";
+
+:Leer campos del formulario\n(incluye identidad de las personas);
+
+:Validar título (obligatorio), estado y año;
+if (¿Datos válidos?) then (no)
+    :Mostrar errores;
+    stop
+else (sí)
+    :Calcular campos normalizados\ny texto de búsqueda combinado;
+    :Calcular estado de completitud\n(COMPLETO / EN_REVISION / INCOMPLETO);
+
+    if (¿Es documento nuevo?) then (sí)
+        if (¿Duplicado por hash o código?) then (sí)
+            :Rechazar con el error "ya existe";
+            stop
+        else (no)
+            :Insertar documento;
+        endif
+    else (no)
+        :Actualizar el documento existente;
+    endif
+
+    :Sincronizar personas por rol:\nbuscar por id_persona / nombre registrado\n-> actualizar si existe, crear si no existe;
+    :Guardar relaciones documento_personas;
+    :Redirigir al listado con confirmación;
+endif
+
+stop
+
+@enduml

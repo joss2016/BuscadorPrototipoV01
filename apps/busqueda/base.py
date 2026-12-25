@@ -110,40 +110,62 @@ def construir_indice_invertido(documentos):
     return indice, longitudes
 
 
-def obtener_posting_compatible(indice, termino):
+def obtener_posting_compatible(indice, termino, permitir_variantes=True):
     """
     Recupera las apariciones de un término, admitiendo prefijos.
 
     ENTRADA:
         indice: índice invertido.
         termino: término de la consulta (ya reducido morfológicamente).
+        permitir_variantes: si es True (predeterminado), además del
+            término literal se suman los términos del índice
+            compatibles. Si es False, se devuelve solo el término
+            literal.
 
     SALIDA:
         Diccionario { id_documento: frecuencia } acumulado.
 
     CRITERIOS:
-        - Si el término existe literalmente, se devuelve tal cual.
-        - Si no existe, se buscan los términos del índice que comienzan
-          con él o con los que comparte sus primeros 4 caracteres.
-          Así "sistema" (de la consulta) alcanza "sistemas", porque la
-          consulta se reduce pero los documentos no.
-        - Se suman las frecuencias de todos los términos compatibles.
+        - Se suman SIEMPRE el término literal (si existe) y los términos
+          compatibles del índice.
+        - Compatible significa que el término del índice empieza por el
+          de la consulta o comparte sus primeros 4 caracteres. Así
+          "ciencia" (consulta reducida de "ciencias") alcanza también
+          "ciencias", y "sistema" alcanza "sistemas".
+
+    DEFECTO CORREGIDO (sprint 04):
+        Antes, si el término existía literalmente en el índice se
+        devolvía SOLO ese posting y no se buscaban variantes. Con la
+        consulta "... ciencias de la computación", el término reducido
+        "ciencia" existe como palabra en otros documentos, de modo que
+        no alcanzaba los documentos que solo dicen "ciencias".
+
+        Consecuencia: la consulta completa con el operador AND devolvía
+        CERO resultados aunque el título exacto de un trabajo contuviera
+        todas las palabras (el AND exigía "ciencia", y ese documento
+        solo tiene "ciencias").
 
     IMPORTANTE:
         Este criterio es parte del modelo de recuperación y debe
         describirse en la tesis. Es necesario porque los documentos
-        están en plural ("sistemas") y la consulta puede estar en
-        singular ("sistema").
+        están en plural ("ciencias", "sistemas") y la consulta se
+        reduce ("ciencia", "sistema").
     """
 
-    if termino in indice:
-        return dict(indice[termino])
+    literal = indice.get(termino)
 
-    acumulado = {}
+    if not permitir_variantes:
+        return dict(literal) if literal else {}
+
+    acumulado = dict(literal) if literal else {}
 
     raiz = termino[:4] if len(termino) >= 4 else termino
 
     for termino_indice, postings in indice.items():
+
+        # El término literal ya está sumado.
+        if termino_indice == termino:
+            continue
 
         if termino_indice.startswith(termino) or (
             len(raiz) >= 4 and termino_indice.startswith(raiz)

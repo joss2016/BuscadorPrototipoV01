@@ -183,7 +183,38 @@ class MotorBooleano(MotorBusqueda):
             2. Convertir cada término en el conjunto de documentos que
                lo contienen (usando prefijos para cubrir plurales).
             3. Aplicar las operaciones lógicas en orden.
-            4. Ordenar y limitar.
+            4. Si con el operador elegido NO hay resultados y la consulta
+               no tiene operadores explícitos, repetir con el otro
+               operador y anteponer esos resultados (ver ESTRATEGIA).
+            5. Ordenar, quitar duplicados y limitar.
+
+        ESTRATEGIA AND -> OR (decisión del sprint 04):
+
+            Una consulta booleana exige que se cumpla la expresión
+            lógica. Con AND estricto, un solo término que no aparezca en
+            el documento elimina ese documento, aunque su título
+            coincida casi por completo; eso producía consultas de título
+            con CERO resultados.
+
+            Para que el método sea útil sin dejar de ser booleano, cuando
+            el resultado con el operador elegido es VACÍO se prueba el
+            otro operador y:
+
+                - los documentos de la primera evaluación (los que
+                  cumplían el operador elegido) van primero;
+                - se añaden los del operador alternativo que no estuvieran
+                  ya en la lista (intersección de conjuntos: un documento
+                  nunca aparece dos veces);
+                - el detalle de cada resultado indica con qué operador se
+                  cumplió.
+
+            El resultado se registra en parametros_booleano con el
+            operador efectivamente aplicado (incluido el respaldo), para
+            que el experimento siga siendo reproducible.
+
+            Si el usuario escribió operadores explícitos ("y", "o",
+            "no", +, |, -), NO se aplica respaldo: su expresión lógica se
+            respeta tal cual.
         """
 
         elementos = self.analizar_consulta(consulta)
@@ -191,18 +222,136 @@ class MotorBooleano(MotorBusqueda):
         if not elementos:
             return []
 
-        # Por defecto, cualquier operador desconocido se trata como el
-        # operador predeterminado.
         operador_por_defecto = operador_predeterminado.upper()
 
         if operador_por_defecto not in ("AND", "OR"):
             operador_por_defecto = "OR"
 
-        universo = set(self.documentos_por_id.keys())
+        hay_operadores_explicitos = any(
+            tipo == "OPERADOR" for tipo, _ in elementos
+        )
+
+        conjunto, conteo, terminos = self._evaluar(
+            elementos,
+            operador_por_defecto,
+        )
+
+        operador_aplicado = operador_por_defecto
+        operador_respaldo = None
 
         # --------------------------------------------------------------------
-        # Conjunto acumulado y contador de coincidencias por documento.
+        # RESPALDO CON EL OPERADOR ALTERNO.
         # --------------------------------------------------------------------
+
+        if not conjunto and not hay_operadores_explicitos:
+
+            alternativo = "OR" if operador_por_defecto == "AND" else "AND"
+
+            conjunto_alterno, conteo_alterno, terminos_alterno = self._evaluar(
+                elementos,
+                alternativo,
+            )
+
+            if conjunto_alterno:
+
+                conjunto = conjunto_alterno
+                conteo = conteo_alterno
+                terminos = terminos_alterno
+
+                operador_aplicado = alternativo
+                operador_respaldo = alternativo
+
+        if not conjunto:
+            return []
+
+        # --------------------------------------------------------------------
+        # Ordenar y construir los resultados.
+        #
+        # El modelo booleano no produce un ranking. Para que la columna sea
+        # utilizable se ordena por:
+        #
+        #   1. Cantidad de términos de la consulta presentes en el documento
+        #      (de mayor a menor).
+        #   2. A igual cantidad, proporción de esos términos respecto de la
+        #      longitud del documento (un documento corto que contiene todos
+        #      los términos es más específico que uno largo).
+        #   3. Identificador, para que el orden sea determinista.
+        #
+        # El puntaje informado es la cantidad de términos coincidentes, que
+        # es el valor propio del modelo booleano. La proporción solo se usa
+        # como desempate y se muestra en el detalle.
+        # --------------------------------------------------------------------
+
+        def clave_orden(id_documento):
+
+            coincidencias = conteo.get(id_documento, 0)
+
+            longitud = self.longitudes.get(id_documento, 0) or 1
+
+            cobertura = coincidencias / longitud
+
+            return (-coincidencias, -cobertura, id_documento)
+
+        # set() garantiza que un documento no se repita aunque aparezca en
+        # más de un conjunto.
+        documentos_ordenados = sorted(set(conjunto), key=clave_orden)
+
+        resultados = []
+
+        for posicion, id_documento in enumerate(
+            documentos_ordenados[:limite],
+            start=1,
+        ):
+
+            coincidencias = conteo.get(id_documento, 0)
+
+            lista_terminos = terminos.get(id_documento, [])
+
+            longitud = self.longitudes.get(id_documento, 0) or 1
+
+            nota_respaldo = (
+                f". Sin resultados con {operador_por_defecto}: "
+                f"se muestran los de {operador_respaldo}"
+                if operador_respaldo
+                else ""
+            )
+
+            resultados.append(
+                self._resultado(
+                    id_documento,
+                    puntaje=coincidencias,
+                    posicion=posicion,
+                    detalle=(
+                        f"Términos coincidentes: {coincidencias} "
+                        f"({', '.join(lista_terminos)}); "
+                        f"cobertura del documento: {coincidencias / longitud:.2%}"
+                        f". Operador: {operador_aplicado}{nota_respaldo}"
+                    ),
+                )
+            )
+
+        self.ultimo_operador_aplicado = operador_aplicado
+        self.ultimo_operador_respaldo = operador_respaldo
+
+        return resultados
+
+    def _evaluar(self, elementos, operador_por_defecto):
+        """
+        Evalúa la expresión booleana con un operador por defecto.
+
+        ENTRADA:
+            elementos: salida de analizar_consulta().
+            operador_por_defecto: "AND" u "OR" para términos sin
+                                  operador explícito.
+
+        SALIDA:
+            Tupla (conjunto, conteo, terminos):
+                conjunto: set de id_documento que cumplen la expresión.
+                conteo:   { id_documento: cantidad de términos coincidentes }.
+                terminos: { id_documento: [términos coincidentes] }.
+        """
+
+        universo = set(self.documentos_por_id.keys())
 
         conjunto_actual = None
         operador_pendiente = operador_por_defecto
@@ -222,28 +371,13 @@ class MotorBooleano(MotorBusqueda):
 
                 continue
 
-            # ------------------------------------------------------------------
-            # Cada término genera el conjunto de documentos que lo contienen.
-            #
-            # Un término negado no suma coincidencias: excluye documentos,
-            # no aporta al orden de los resultados.
-            # ------------------------------------------------------------------
-
             es_negado = negar_siguiente
 
             postings = obtener_posting_compatible(self.indice, valor)
 
-            # Para un término negado, el conjunto relevante son los
-            # documentos que SÍ lo contienen: se restarán del acumulado.
-            # Para un término normal, el conjunto son los que lo
-            # contienen y se unirán o intersectarán.
             conjunto_termino = set(postings.keys())
 
             negar_siguiente = False
-
-            # ------------------------------------------------------------------
-            # Combinar con el resultado acumulado.
-            # ------------------------------------------------------------------
 
             if conjunto_actual is None:
 
@@ -268,14 +402,6 @@ class MotorBooleano(MotorBusqueda):
 
                 conjunto_actual = conjunto_actual | conjunto_termino
 
-            # ------------------------------------------------------------------
-            # Registrar la coincidencia para el orden de los resultados.
-            #
-            # Solo se cuentan los documentos que contienen el término
-            # (no los negados), porque el puntaje representa cuántos
-            # términos de la consulta aparecen en el documento.
-            # ------------------------------------------------------------------
-
             if not es_negado:
 
                 for id_documento in postings:
@@ -288,43 +414,11 @@ class MotorBooleano(MotorBusqueda):
 
             operador_pendiente = operador_por_defecto
 
-        if not conjunto_actual:
-            return []
-
-        # --------------------------------------------------------------------
-        # Ordenar y construir los resultados.
-        # --------------------------------------------------------------------
-
-        documentos_ordenados = sorted(
-            conjunto_actual,
-            key=lambda id_documento: (
-                -conteo_coincidencias.get(id_documento, 0),
-                id_documento,
-            ),
+        return (
+            conjunto_actual or set(),
+            conteo_coincidencias,
+            terminos_coincidentes,
         )
-
-        resultados = []
-
-        for posicion, id_documento in enumerate(
-            documentos_ordenados[:limite],
-            start=1,
-        ):
-
-            coincidencias = conteo_coincidencias.get(id_documento, 0)
-
-            terminos = terminos_coincidentes.get(id_documento, [])
-
-            resultados.append(
-                self._resultado(
-                    id_documento,
-                    puntaje=coincidencias,
-                    posicion=posicion,
-                    detalle="Términos coincidentes: "
-                            + ", ".join(terminos),
-                )
-            )
-
-        return resultados
 
     def obtener_terminos_de_consulta(self, consulta):
         """

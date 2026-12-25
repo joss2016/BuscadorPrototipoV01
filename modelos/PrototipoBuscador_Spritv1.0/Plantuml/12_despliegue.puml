@@ -1,0 +1,55 @@
+@startuml 12_despliegue
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Despliegue (PrototipoBuscador - Sprint v1.0)
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Diagrama de despliegue - Prototipo de búsqueda de trabajos de grado
+
+skinparam shadowing false
+skinparam node {
+    BackgroundColor #F8FAFD
+    BorderColor #1F4E79
+}
+
+node "Equipo del usuario" as Cliente {
+    [Navegador web\n(Chrome, Edge, Firefox)] as Nav
+}
+
+node "Servidor de aplicación" as Servidor {
+    package "Entorno Python 3" {
+        [Flask\n(run_server.py / flask run)] as Flask
+        [PyMuPDF\n(validación y extracción)] as PyMuPDF
+        [openpyxl\n(importación Excel)] as Openpyxl
+        [scipy\n(Friedman, Wilcoxon)] as Scipy
+        [Módulos de la aplicación\napps/] as Apps
+    }
+
+    folder "storage/" as Storage {
+        [pdf/] as Pdf
+        [importaciones/] as Imp
+    }
+}
+
+node "Servidor de base de datos" as DBServer {
+    database "PostgreSQL\n<dbname> tesis_busquedav01" as BD
+}
+
+Nav --> Flask : HTTP (puerto 5000)\nformularios y JSON
+Flask --> Apps
+Apps --> PyMuPDF : lee los PDF
+Apps --> Openpyxl : lee los Excel
+Apps --> Scipy : cálculo estadístico
+Apps --> Pdf : guarda / lee archivos
+Apps --> Imp : archivos temporales
+Apps --> BD : psycopg2\n(SQL parametrizado)
+PyMuPDF --> Pdf : archivo PDF
+Openpyxl --> Imp : archivo XLSX
+
+note bottom of Servidor
+  Ejecución local con:
+      .venv\Scripts\python.exe run_server.py
+end note
+
+@enduml

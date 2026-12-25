@@ -65,6 +65,8 @@ IMPORTANTE:
 ===============================================================================
 """
 
+from datetime import datetime, timezone
+
 from apps.busqueda.preprocesamiento import (
     construir_texto_busqueda_combinado,
     normalizar_texto,
@@ -85,6 +87,10 @@ ESTADOS_VALIDOS = ("PENDIENTE", "PROCESADO", "OBSERVADO", "ERROR")
 
 # Correspondencia entre el nombre del campo del formulario y la columna
 # normalizada de la base de datos.
+#
+# "autor_original" no es una columna de documentos (vive en personas y
+# documento_personas), por lo que fuera de esta tabla no se usa como
+# columna: solo sirve para que el texto combinado incluya al autor.
 CAMPOS_NORMALIZADOS = {
     "titulo_original": "titulo_normalizado",
     "resumen_original": "resumen_normalizado",
@@ -94,6 +100,25 @@ CAMPOS_NORMALIZADOS = {
     "resultados_original": "resultados_normalizados",
     "conclusiones_original": "conclusiones_normalizados",
 }
+
+# Campos del formulario cuyo valor NO se escribe como columna de la tabla
+# documentos porque se derivan al guardar. Se usan cuando se fusiona un
+# registro traído de la base con los datos extraídos de un PDF nuevo.
+CAMPOS_DERIVADOS = frozenset({
+    "autor_original",
+    *CAMPOS_NORMALIZADOS,
+    "palabras_clave_normalizadas",
+    "keywords_normalizadas",
+    "tipo_trabajo_normalizado",
+    "programa_postgrado_normalizado",
+    "texto_busqueda_combinado",
+    "hash_sha256",
+    "huella_metadatos",
+    "codigo_biblioteca_original",
+    "codigo_biblioteca_normalizado",
+    "estado_completitud",
+    "fecha_hora_ultima_actualizacion",
+})
 
 
 # ============================================================================
@@ -159,6 +184,51 @@ def normalizar_lista(valor):
     return ", ".join(normalizados)
 
 
+def fusionar_datos(inferior, superior):
+    """
+    Combina dos juegos de campos del formulario por prioridad.
+
+    ENTRADA:
+        inferior: datos de menor prioridad (por ejemplo, el registro de
+                  la base de datos, importado desde Excel).
+        superior: datos de mayor prioridad (por ejemplo, lo extraído del
+                  PDF).
+
+    SALIDA:
+        Copia en la que `superior` prevalece, salvo que traiga un valor
+        vacío: en ese caso se conserva el valor de `inferior`.
+
+    CRITERIOS:
+        - Un campo vacío del dato de mayor prioridad NO borra el valor que
+          ya existe. Así, cargar el PDF de un registro incompleto suma
+          información y nunca pierde lo que revisó el usuario.
+        - Los campos derivados o de control del registro inferior
+          (estado_completitud, hash, huella, texto combinado, el AUTOR,
+          que vive en otra tabla) NO se copian. Los recalcula
+          guardar_documento() al escribir.
+        - codigo_biblioteca_original sí se copia como respaldo, pero el
+          formulario y guardar_documento() dan prioridad al código que
+          provenga del nombre del PDF.
+
+    USO:
+        apps.documentos.precarga_formulario lo usa cuando el PDF cargado
+        corresponde a un trabajo que ya estaba registrado (comunmente un
+        registro INCOMPLETO importado desde Excel).
+    """
+
+    fusion = dict(superior)
+
+    for campo, valor in inferior.items():
+
+        if campo in CAMPOS_DERIVADOS:
+            continue
+
+        if not str(fusion.get(campo) or "").strip():
+            fusion[campo] = valor
+
+    return fusion
+
+
 # ============================================================================
 # 3. LECTURA
 # ============================================================================
@@ -209,6 +279,10 @@ def obtener_documentos(limite=100):
                     d.tipo_trabajo_normalizado,
                     d.nivel_academico,
                     d.estado_registro,
+                    d.codigo_biblioteca_original,
+                    d.estado_completitud,
+                    d.origen_registro,
+                    d.ruta_archivo,
                     (
                         SELECT p.nombre_completo
                         FROM documento_personas dp
@@ -242,8 +316,12 @@ def obtener_documentos(limite=100):
             "tipo_trabajo": fila[3],
             "nivel_academico": fila[4],
             "estado_registro": fila[5],
-            "autor": fila[6],
-            "tutor": fila[7],
+            "codigo_biblioteca": fila[6],
+            "estado_completitud": fila[7],
+            "origen_registro": fila[8],
+            "ruta_archivo": fila[9],
+            "autor": fila[10],
+            "tutor": fila[11],
         }
         for fila in filas
     ]
@@ -321,7 +399,9 @@ def obtener_documento_detalle(id_documento):
                     d.programa_postgrado_original,
                     d.nombre_archivo_original,
                     d.ruta_archivo,
+                    d.codigo_biblioteca_original,
                     d.estado_registro,
+                    d.estado_completitud,
                     d.fecha_registro
                 FROM documentos d
                 WHERE d.id_documento = %s
@@ -363,8 +443,10 @@ def obtener_documento_detalle(id_documento):
         "programa_postgrado": fila[10],
         "nombre_archivo": fila[11],
         "ruta_archivo": fila[12],
-        "estado_registro": fila[13],
-        "fecha_registro": fila[14],
+        "codigo_biblioteca": fila[13],
+        "estado_registro": fila[14],
+        "estado_completitud": fila[15],
+        "fecha_registro": fila[16],
     }
 
     documento.update(_agrupar_participantes(participantes))
@@ -466,7 +548,8 @@ def obtener_documento_para_edicion(id_documento):
             # Personas: se toma la primera de cada rol.
             cursor.execute(
                 """
-                SELECT dp.rol, p.nombre_completo, dp.designacion_original
+                SELECT dp.rol, p.nombre_completo, dp.designacion_original,
+                       dp.id_persona
                 FROM documento_personas dp
                 INNER JOIN personas p ON p.id_persona = dp.id_persona
                 WHERE dp.id_documento = %s
@@ -475,7 +558,7 @@ def obtener_documento_para_edicion(id_documento):
                 (id_documento,),
             )
 
-            for rol, nombre, designacion in cursor.fetchall():
+            for rol, nombre, designacion, id_persona in cursor.fetchall():
 
                 clave = rol.lower()
 
@@ -483,6 +566,14 @@ def obtener_documento_para_edicion(id_documento):
 
                     documento[clave + "_original"] = nombre
                     documento[clave + "_designacion"] = designacion
+
+                    # IDENTIDAD DE LA PERSONA:
+                    # al guardar se ACTUALIZA esta persona en lugar de crear
+                    # otra cuando el usuario cambia el formato del nombre
+                    # (CORONADO FLORES ROGER MARCELO ->
+                    # ROGER MARCELO CORONADO FLORES).
+                    documento[clave + "_id_persona"] = str(id_persona)
+                    documento[clave + "_nombre_registrado"] = nombre or ""
 
     # Se garantiza que todas las claves del formulario existan.
     for clave in (
@@ -494,6 +585,14 @@ def obtener_documento_para_edicion(id_documento):
         "tutor_designacion",
         "asesor_designacion",
         "revisor_designacion",
+        "autor_id_persona",
+        "tutor_id_persona",
+        "asesor_id_persona",
+        "revisor_id_persona",
+        "autor_nombre_registrado",
+        "tutor_nombre_registrado",
+        "asesor_nombre_registrado",
+        "revisor_nombre_registrado",
     ):
         documento.setdefault(clave, "")
 
@@ -656,6 +755,28 @@ def _calcular_campos_derivados(datos):
     if nombres_personas:
         campos_texto["autor_normalizado"] = " ".join(nombres_personas)
 
+    # ------------------------------------------------------------------------
+    # AÑO DE PUBLICACIÓN.
+    #
+    # El año es un CAMPO DE BÚSQUEDA: el diseño lo incluye en la prioridad 7
+    # del texto combinado, de modo que buscar "2023" recupera los trabajos
+    # de ese año.
+    #
+    # DEFECTO CORREGIDO (sprint 05):
+    #   _calcular_campos_derivados no incluía el año en el diccionario de
+    #   campos, así que construir_texto_busqueda_combinado nunca lo recibía
+    #   y el año quedaba FUERA del índice. Buscar un año devolvía cero
+    #   resultados aunque existieran trabajos de ese año.
+    #
+    #   Se agrega aquí, como TEXTO, para que la normalización lo trate igual
+    #   que cualquier otro término ("2024" se conserva como "2024").
+    # ------------------------------------------------------------------------
+
+    anio = datos.get("anio_publicacion")
+
+    if anio not in (None, ""):
+        campos_texto["anio_publicacion"] = str(anio)
+
     derivados["texto_busqueda_combinado"] = (
         construir_texto_busqueda_combinado(campos_texto) or None
     )
@@ -763,7 +884,7 @@ def _sincronizar_personas(cursor, id_documento, datos):
         )
 
 
-def guardar_documento(datos, id_documento=None):
+def guardar_documento(datos, id_documento=None, origen_registro=None):
     """
     Inserta o actualiza un documento con sus personas.
 
@@ -771,18 +892,30 @@ def guardar_documento(datos, id_documento=None):
         datos: diccionario con los campos del formulario.
         id_documento: si se proporciona, se actualiza ese documento;
                       si es None, se inserta uno nuevo.
+        origen_registro: MANUAL, PDF o EXCEL. Si no se indica, se usa
+                         MANUAL al crear y se conserva el existente al
+                         modificar.
 
     SALIDA:
         Tupla (id_documento, errores):
             id_documento: identificador del documento guardado.
             errores: lista de mensajes de validación.
 
-    VALIDACIONES:
-        - El título es obligatorio (la columna es NOT NULL).
-        - El estado debe ser uno de los admitidos.
-        - El año, si se proporciona, debe estar entre 1979 y 2100
-          (restricción chk_documentos_anio de la base de datos).
+    DETECCIÓN DE DUPLICADOS:
+        Antes de insertar se comprueba el hash del archivo y el código de
+        biblioteca (ver apps/documentos/duplicados.py). Si coinciden con
+        otro documento, se rechaza la inserción. Los índices únicos de la
+        base de datos son la segunda defensa ante dos guardados
+        simultáneos.
     """
+
+    from apps.documentos.duplicados import (
+        calcular_estado_completitud,
+        calcular_hash_archivo,
+        calcular_huella_metadatos,
+        extraer_codigo_de_nombre_archivo,
+        normalizar_codigo_biblioteca,
+    )
 
     errores = []
 
@@ -818,7 +951,58 @@ def guardar_documento(datos, id_documento=None):
     if errores:
         return None, errores
 
+    # ------------------------------------------------------------------------
+    # CÓDIGO DE BIBLIOTECA.
+    #
+    # Se toma del campo codigo_biblioteca_original si el usuario lo
+    # escribió; en caso contrario, del nombre del archivo PDF.
+    # ------------------------------------------------------------------------
+
+    codigo_original = (
+        (datos.get("codigo_biblioteca_original") or "").strip()
+    )
+
+    if not codigo_original:
+        codigo_original, codigo_normalizado = extraer_codigo_de_nombre_archivo(
+            datos.get("nombre_archivo_original")
+        )
+    else:
+        codigo_normalizado = normalizar_codigo_biblioteca(codigo_original)
+
+    # ------------------------------------------------------------------------
+    # HASH DEL ARCHIVO Y HUELLA DE METADATOS.
+    # ------------------------------------------------------------------------
+
+    hash_archivo = calcular_hash_archivo(datos.get("ruta_archivo"))
+
+    huella = calcular_huella_metadatos(
+        titulo,
+        datos.get("autor_original"),
+        anio,
+    )
+
     derivados = _calcular_campos_derivados(datos)
+
+    # ------------------------------------------------------------------------
+    # ESTADO DE COMPLETITUD.
+    #
+    # Un documento sin archivo (importado desde Excel) queda INCOMPLETO.
+    # ------------------------------------------------------------------------
+
+    tiene_archivo = bool(
+        datos.get("ruta_archivo")
+        and (datos.get("nombre_archivo_original") or "").strip()
+    )
+
+    derivados["hash_sha256"] = hash_archivo
+    derivados["huella_metadatos"] = huella
+    derivados["codigo_biblioteca_original"] = codigo_original or None
+    derivados["codigo_biblioteca_normalizado"] = codigo_normalizado or None
+    derivados["estado_completitud"] = calcular_estado_completitud(
+        datos,
+        tiene_archivo,
+    )
+    derivados["fecha_hora_ultima_actualizacion"] = datetime.now(timezone.utc)
 
     columnas = (
         "titulo_original",
@@ -851,11 +1035,17 @@ def guardar_documento(datos, id_documento=None):
         "texto_busqueda_combinado",
         "nombre_archivo_original",
         "ruta_archivo",
+        "codigo_biblioteca_original",
+        "codigo_biblioteca_normalizado",
+        "hash_sha256",
+        "huella_metadatos",
+        "estado_completitud",
         "estado_registro",
         "finalidad_academica_original",
         "ubicacion_original",
         "requiere_revision_manual",
         "observaciones_procesamiento",
+        "fecha_hora_ultima_actualizacion",
     )
 
     valores = []
@@ -890,44 +1080,109 @@ def guardar_documento(datos, id_documento=None):
 
         valores.append(valor)
 
-    with conexion_bd() as conexion:
+    try:
 
-        with conexion.cursor() as cursor:
+        with conexion_bd() as conexion:
 
-            if id_documento is None:
+            with conexion.cursor() as cursor:
 
-                marcadores = ", ".join(["%s"] * len(columnas))
+                if id_documento is None:
 
-                cursor.execute(
-                    f"""
-                    INSERT INTO documentos ({", ".join(columnas)})
-                    VALUES ({marcadores})
-                    RETURNING id_documento
-                    """,
-                    tuple(valores),
-                )
+                    # --------------------------------------------------------
+                    # Comprobación previa de duplicados en otro documento.
+                    # --------------------------------------------------------
 
-                id_documento = cursor.fetchone()[0]
+                    if hash_archivo or codigo_normalizado:
 
-            else:
+                        cursor.execute(
+                            """
+                            SELECT id_documento, titulo_original
+                            FROM documentos
+                            WHERE (
+                                hash_sha256 = %s
+                                AND %s::char(64) IS NOT NULL
+                            )
+                            OR (
+                                codigo_biblioteca_normalizado = %s
+                                AND %s::varchar(200) IS NOT NULL
+                            )
+                            LIMIT 1
+                            """,
+                            (
+                                hash_archivo, hash_archivo,
+                                codigo_normalizado, codigo_normalizado,
+                            ),
+                        )
 
-                asignaciones = ", ".join(
-                    f"{columna} = %s" for columna in columnas
-                )
+                        existente = cursor.fetchone()
 
-                cursor.execute(
-                    f"""
-                    UPDATE documentos
-                    SET {asignaciones}
-                    WHERE id_documento = %s
-                    """,
-                    tuple(valores) + (id_documento,),
-                )
+                        if existente:
+                            return None, [
+                                "El trabajo ya existe en el repositorio "
+                                f"(id {existente[0]}: {existente[1]}). "
+                                "Abra su registro para modificarlo o "
+                                "completarlo, sin crear uno nuevo."
+                            ]
 
-                if cursor.rowcount == 0:
-                    return None, ["El documento que desea modificar no existe."]
+                    marcadores = ", ".join(["%s"] * len(columnas))
 
-            _sincronizar_personas(cursor, id_documento, datos)
+                    cursor.execute(
+                        f"""
+                        INSERT INTO documentos (
+                            {', '.join(columnas)},
+                            origen_registro
+                        )
+                        VALUES ({marcadores}, %s)
+                        RETURNING id_documento
+                        """,
+                        tuple(valores) + (origen_registro or "MANUAL",),
+                    )
+
+                    id_documento = cursor.fetchone()[0]
+
+                else:
+
+                    asignaciones = ", ".join(
+                        f"{columna} = %s" for columna in columnas
+                    )
+
+                    cursor.execute(
+                        f"""
+                        UPDATE documentos
+                        SET {asignaciones}
+                        WHERE id_documento = %s
+                        """,
+                        tuple(valores) + (id_documento,),
+                    )
+
+                    if cursor.rowcount == 0:
+                        return None, ["El documento que desea modificar no existe."]
+
+                _sincronizar_personas(cursor, id_documento, datos)
+
+    except Exception as error:
+
+        # ----------------------------------------------------------------
+        # Violación de los índices únicos de duplicados.
+        #
+        # Ocurre si dos peticiones guardan el mismo documento a la vez:
+        # la comprobación previa de ambas pasó, pero la inserción de la
+        # segunda choca con el índice único.
+        # ----------------------------------------------------------------
+
+        texto_error = str(error).lower()
+
+        if "uq_documentos_hash_sha256" in texto_error:
+            return None, [
+                "Ya existe un documento con el mismo archivo PDF."
+            ]
+
+        if "uq_documentos_codigo_biblioteca" in texto_error:
+            return None, [
+                "Ya existe un documento con el mismo código de biblioteca."
+            ]
+
+        raise
 
     return id_documento, []
 
@@ -978,7 +1233,32 @@ def eliminar_documento(id_documento):
 
     except Exception as error:
 
-        if "foreign key" in str(error).lower():
+        # ----------------------------------------------------------------
+        # DETECCIÓN DE LA VIOLACIÓN DE CLAVE FORÁNEA.
+        #
+        # El mensaje de PostgreSQL depende del idioma configurado en el
+        # servidor (lc_messages). En español dice "viola la llave foránea";
+        # en inglés, "violates foreign key constraint". Si solo se
+        # buscaba "foreign key", en un servidor en español la excepción
+        # no se traducía a un ValueError y Flask devolvía un error 500
+        # en lugar de un mensaje al usuario.
+        #
+        # Se comprueban las dos formas y también el código SQLSTATE 23503
+        # (foreign_key_violation), que es independiente del idioma.
+        # ----------------------------------------------------------------
+
+        mensaje = str(error).lower()
+
+        es_clave_foranea = (
+            "foreign key" in mensaje
+            or "llave foránea" in mensaje
+            or "llave foranea" in mensaje
+            or "clave foránea" in mensaje
+            or "clave foranea" in mensaje
+            or getattr(error, "sqlstate", None) == "23503"
+        )
+
+        if es_clave_foranea:
             raise ValueError(
                 "No se puede eliminar el documento porque tiene resultados "
                 "de búsqueda o evaluaciones de relevancia asociados. "

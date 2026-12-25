@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{#
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+ARCHIVO: apps/web/templates/archivo_no_disponible.html
+VERSIÓN: 1.0
+FECHA: 10/12/2026
+
+DESCRIPCIÓN:
+Página que se muestra cuando el archivo PDF de un trabajo de grado
+no está disponible.
+
+Casos en que se muestra:
+- El registro proviene de una importación de Excel y todavía no
+se ha cargado su PDF.
+- El archivo se movió o se eliminó del servidor.
+
+Se informa al usuario con claridad y se le ofrece volver al detalle
+del documento para que pueda cargar el PDF desde el módulo de carga.
+
+VARIABLES RECIBIDAS:
+documento: diccionario con id_documento, titulo y codigo_biblioteca,
+o None si el documento no existe.
+===============================================================================
+#}
+
+{% block titulo %}Archivo no disponible - {{ nombre_aplicacion }}{% endblock %}
+
+{% block contenido %}
+
+<section class="panel">
+
+    <h1 class="titulo-pagina">Archivo no disponible</h1>
+
+    <div class="mensaje mensaje-aviso">
+
+        <p>
+            El archivo PDF de este trabajo de grado no se encuentra
+            disponible en el servidor.
+        </p>
+
+        <p class="texto-ayuda">
+            Esto ocurre, por ejemplo, cuando el registro se importó desde
+            un archivo Excel y todavía no se ha cargado su PDF.
+            Al cargar el archivo desde el módulo de carga, el sistema
+            completará los datos que faltan.
+        </p>
+
+    </div>
+
+    {% if documento %}
+
+    <table class="tabla-detalle">
+
+        <tbody>
+
+            {% if documento.codigo_biblioteca %}
+            <tr>
+                <th>Código de biblioteca</th>
+                <td><strong>{{ documento.codigo_biblioteca }}</strong></td>
+            </tr>
+            {% endif %}
+
+            {% if documento.titulo %}
+            <tr>
+                <th>Título</th>
+                <td>{{ documento.titulo }}</td>
+            </tr>
+            {% endif %}
+
+        </tbody>
+
+    </table>
+
+    {% endif %}
+
+    <div class="acciones-formulario">
+
+        {% if documento %}
+        <a class="boton boton-secundario"
+            href="{{ url_for('busqueda.detalle_documento', id_documento=documento.id_documento) }}">
+            Volver al detalle del trabajo
+        </a>
+        {% endif %}
+
+        <a class="boton boton-secundario" href="{{ url_for('busqueda.pagina_busqueda') }}">
+            Volver a la búsqueda
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}

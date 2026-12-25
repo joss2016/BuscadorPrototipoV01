@@ -1,0 +1,43 @@
+flowchart TD
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Actividad - Evaluación, métricas y estadística (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    Inicio([Inicio]) --> Consulta["Usuario ejecuta una consulta<br/>(se registra consulta y resultados)"]
+    Consulta --> Evalua["Usuario evalúa cada documento (1 a 10)"]
+    Evalua --> GuardaJuicio["Guardar juicio por (consulta, documento, usuario)<br/>independiente del método"]
+    GuardaJuicio --> Umbral["Umbral de relevancia (por defecto >= 7)"]
+    Umbral --> Conjuntos["Construir conjuntos por método:<br/>R = recuperados, Rel = relevantes"]
+    Conjuntos --> Conteos["Calcular VP, FP, FN:<br/>VP = R ∩ Rel<br/>FP = R - Rel<br/>FN = Rel - R"]
+    Conteos --> Formulas["Calcular métricas:<br/>Precisión = VP/(VP+FP)<br/>Recall = VP/(VP+FN)<br/>F1 = 2·P·R/(P+R)"]
+    Formulas --> Calculables{"¿Métricas calculables?"}
+
+    Calculables -- no --> SinRelevantes{"¿Sin relevantes conocidos?"}
+    SinRelevantes -- sí --> NoCalc["Precisión = 0<br/>Recall y F1 = 'no calculable'"]
+    SinRelevantes -- no --> SinRecup["Precisión = 0 (sin recuperados)"]
+    Calculables -- sí --> GuardaMetricas["Guardar métricas en metricas_evaluacion"]
+
+    NoCalc --> Promedios
+    SinRecup --> Promedios
+    GuardaMetricas --> Promedios
+
+    Promedios["Calcular promedios por método<br/>(media macro: una por consulta)"]
+    Promedios --> Suficiente{"¿Al menos 5 consultas<br/>evaluadas?"}
+
+    Suficiente -- no --> Insuficiente["Indicar muestra insuficiente<br/>(no ejecutar Wilcoxon)"] --> Fin([Fin])
+
+    Suficiente -- sí --> Friedman["Ejecutar prueba de Friedman<br/>(3 métodos, medidas repetidas)"]
+    Friedman --> Registra["Registrar estadístico χ², gl, n y p-valor"]
+    Registra --> Significativo{"¿Friedman significativo<br/>(p < 0.05)?"}
+
+    Significativo -- no --> SinDiferencia["Indicar que no hay diferencia<br/>significativa entre métodos"]
+    Significativo -- sí --> Wilcoxon["Ejecutar Wilcoxon por pares:<br/>BM25 vs TF-IDF<br/>BM25 vs Booleano<br/>TF-IDF vs Booleano"]
+    Wilcoxon --> Holm["Aplicar ajuste de Holm-Bonferroni"]
+    Holm --> Interpreta["Interpretar resultados<br/>(orden observado y significancia)"]
+
+    SinDiferencia --> Panel
+    Interpreta --> Panel
+    Panel["Mostrar panel con tabla, gráfico y contraste"]
+    Panel --> Fin

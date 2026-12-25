@@ -54,6 +54,7 @@ SEGURIDAD:
 ===============================================================================
 """
 
+import re
 import uuid
 from pathlib import Path
 
@@ -79,6 +80,7 @@ from apps.documentos.repositorio_documentos import (
     obtener_documento_para_edicion,
     obtener_documentos,
 )
+from apps.db import conexion_bd
 
 
 # ============================================================================
@@ -190,6 +192,25 @@ def _leer_formulario():
     for campo in CAMPOS_FORMULARIO:
         datos[campo] = request.form.get(campo, "").strip()
 
+    # ------------------------------------------------------------------------
+    # IDENTIDAD DE LAS PERSONAS (campos ocultos del formulario).
+    #
+    # Se copian tal cual porque el repositorio los usa para actualizar la
+    # persona ya relacionada con el trabajo en lugar de crear otra.
+    # ------------------------------------------------------------------------
+
+    for clave in ("autor", "tutor", "asesor", "revisor"):
+
+        datos[f"{clave}_id_persona"] = request.form.get(
+            f"{clave}_id_persona",
+            "",
+        ).strip()
+
+        datos[f"{clave}_nombre_registrado"] = request.form.get(
+            f"{clave}_nombre_registrado",
+            "",
+        ).strip()
+
     # Campos de control que no son texto libre.
     datos["requiere_revision_manual"] = (
         request.form.get("requiere_revision_manual") == "on"
@@ -261,6 +282,8 @@ def nuevo():
         precargado=False,
         modo_edicion=False,
         id_documento=None,
+        duplicado=None,
+        previos={},
     )
 
 
@@ -275,17 +298,25 @@ def precargar():
 
     ENTRADA:
         archivo_pdf: archivo PDF enviado en el formulario.
-        modo_edicion / id_documento: contexto para mantener la página
-                                     en edición si corresponde.
 
     SALIDA:
         Plantilla documento_formulario.html precargada.
 
     PROCESO:
         1. Guardar el archivo en storage/pdf/.
-        2. Ejecutar validación, extracción e identificación de metadatos.
-        3. Transformar el resultado en campos del formulario.
-        4. Renderizar el formulario para revisión del usuario.
+        2. Detectar duplicados por hash, código de biblioteca y huella.
+        3. Extraer los metadatos del PDF SIEMPRE, también cuando el trabajo
+           ya existe: es la única forma de complementar un registro
+           incompleto (habitualmente importado desde Excel).
+        4. Si el trabajo ya existe, el registro y lo extraído se fusionan:
+           el PDF completa los datos vacíos y los valores ya registrados se
+           muestran bajo la etiqueta de cada campo, para que el usuario
+           compare y decida si conserva lo registrado o usa lo extraído.
+        5. Si no existe, el formulario se llena con lo extraído del PDF.
+
+    IMPORTANTE:
+        En ambos casos el formulario se abre en modo edición sobre el
+        documento existente o en modo creación si es nuevo.
     """
 
     redireccion = _verificar_usuario()
@@ -307,13 +338,48 @@ def precargar():
             precargado=False,
             modo_edicion=False,
             id_documento=None,
+            duplicado=None,
+            previos={},
         ), 400
 
-    datos, errores_proceso, advertencias = precargar_desde_pdf(ruta_pdf)
+    datos, errores_proceso, advertencias, duplicado, previos = precargar_desde_pdf(
+        ruta_pdf,
+        codigo_original=archivo.filename,
+    )
 
     # Se conserva el nombre original del archivo y la ruta en disco.
-    datos["nombre_archivo_original"] = archivo.filename
+    #
+    # nombre_archivo_original se usa para MOSTRAR el archivo en la interfaz.
+    # El navegador envía el nombre que tiene en disco, que si el archivo
+    # proviene de una carga anterior incluye el prefijo uuid_ del servidor
+    # (898e7a..._T.3131.pdf). Ese prefijo no forma parte del nombre del
+    # trabajo: se muestra limpio. guardar_documento() sigue fijando el
+    # nombre interno con la ruta real del archivo.
+    nombre_mostrado = archivo.filename
+
+    nombre_mostrado = nombre_mostrado.replace("\\", "/").split("/")[-1]
+
+    nombre_mostrado = re.sub(r"^(?:[0-9a-f]{32}_)+", "", nombre_mostrado)
+
+    datos["nombre_archivo_original"] = nombre_mostrado or archivo.filename
+
     datos["ruta_archivo"] = str(ruta_pdf)
+
+    # ------------------------------------------------------------------------
+    # Si el trabajo ya existía, el formulario se abre en modo edición
+    # sobre ese documento, no como un registro nuevo.
+    # ------------------------------------------------------------------------
+
+    id_documento = None
+    modo_edicion = False
+
+    if duplicado and duplicado["bloqueante"]:
+
+        id_documento = duplicado["documento"]["id_documento"]
+        modo_edicion = True
+
+    # El aviso de duplicado NO se envía con flash(): la plantilla lo
+    # muestra una sola vez a partir de la variable 'duplicado'.
 
     if errores_proceso:
 
@@ -323,15 +389,11 @@ def precargar():
             errores=errores_proceso,
             advertencias=advertencias,
             precargado=True,
-            modo_edicion=False,
-            id_documento=None,
+            modo_edicion=modo_edicion,
+            id_documento=id_documento,
+            duplicado=duplicado,
+            previos=previos,
         ), 400
-
-    flash(
-        "Datos extraídos del PDF. Revise y corrija el formulario antes "
-        "de guardar.",
-        "informacion",
-    )
 
     return render_template(
         "documento_formulario.html",
@@ -339,8 +401,10 @@ def precargar():
         errores=[],
         advertencias=advertencias,
         precargado=True,
-        modo_edicion=False,
-        id_documento=None,
+        modo_edicion=modo_edicion,
+        id_documento=id_documento,
+        duplicado=duplicado,
+        previos=previos,
     )
 
 
@@ -373,7 +437,11 @@ def guardar():
 
     datos = _leer_formulario()
 
-    id_documento, errores = guardar_documento(datos, id_documento=None)
+    id_documento, errores = guardar_documento(
+        datos,
+        id_documento=None,
+        origen_registro="PDF" if datos.get("ruta_archivo") else "MANUAL",
+    )
 
     if errores:
 
@@ -385,6 +453,8 @@ def guardar():
             precargado=True,
             modo_edicion=False,
             id_documento=None,
+            duplicado=None,
+            previos={},
         ), 400
 
     flash(
@@ -428,6 +498,8 @@ def editar(id_documento):
             precargado=False,
             modo_edicion=False,
             id_documento=None,
+            duplicado=None,
+            previos={},
         ), 404
 
     return render_template(
@@ -438,6 +510,8 @@ def editar(id_documento):
         precargado=True,
         modo_edicion=True,
         id_documento=id_documento,
+        duplicado=None,
+        previos={},
     )
 
 
@@ -461,7 +535,11 @@ def modificar(id_documento):
 
     datos = _leer_formulario()
 
-    _, errores = guardar_documento(datos, id_documento=id_documento)
+    _, errores = guardar_documento(
+        datos,
+        id_documento=id_documento,
+        origen_registro="PDF" if datos.get("ruta_archivo") else None,
+    )
 
     if errores:
 
@@ -473,6 +551,8 @@ def modificar(id_documento):
             precargado=True,
             modo_edicion=True,
             id_documento=id_documento,
+            duplicado=None,
+            previos={},
         ), 400
 
     flash(
@@ -523,3 +603,226 @@ def eliminar(id_documento):
         flash(str(error), "error")
 
     return redirect(url_for("documentos.lista"))
+
+
+# ============================================================================
+# 9. VISUALIZACIÓN DEL ARCHIVO PDF
+# ============================================================================
+
+@bp_documentos.route("/<int:id_documento>/archivo", methods=["GET"])
+def ver_archivo(id_documento):
+    """
+    Sirve el archivo PDF de un documento para visualizarlo en el navegador.
+
+    ENTRADA:
+        id_documento: identificador del documento.
+
+    SALIDA:
+        El archivo PDF si existe; de lo contrario, una página con el
+        mensaje de que el archivo no está disponible.
+
+    PROCESO:
+        1. Verificar que exista un usuario identificado.
+        2. Recuperar el documento y su ruta_archivo.
+        3. Comprobar que la ruta sea un archivo dentro de
+           storage/pdf/ (no se sirve cualquier ruta del sistema).
+        4. Enviar el archivo con send_file.
+
+    SEGURIDAD:
+        La ruta se valida contra la carpeta de almacenamiento para
+        impedir que alguien consiga leer un archivo arbitrario del
+        servidor manipulando la base de datos.
+    """
+
+    from flask import send_file
+
+    redireccion = _verificar_usuario()
+
+    if redireccion:
+        return redireccion
+
+    with conexion_bd() as conexion:
+
+        with conexion.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT nombre_archivo_original, ruta_archivo, titulo_original
+                FROM documentos
+                WHERE id_documento = %s
+                """,
+                (id_documento,),
+            )
+
+            fila = cursor.fetchone()
+
+    if not fila:
+        return render_template("archivo_no_disponible.html", documento=None), 404
+
+    nombre_original, ruta_archivo, titulo = fila
+
+    # ------------------------------------------------------------------------
+    # Validación de la ruta: solo archivos dentro de storage/pdf/.
+    # ------------------------------------------------------------------------
+
+    archivo_valido = False
+
+    if ruta_archivo:
+
+        ruta = Path(ruta_archivo).resolve()
+
+        almacenamiento = RUTA_ALMACENAMIENTO.resolve()
+
+        try:
+            ruta.relative_to(almacenamiento)
+            archivo_valido = ruta.is_file()
+
+        except ValueError:
+            archivo_valido = False
+
+    if not archivo_valido:
+
+        return render_template(
+            "archivo_no_disponible.html",
+            documento={
+                "id_documento": id_documento,
+                "titulo": titulo,
+                "codigo_biblioteca": nombre_original,
+            },
+        ), 404
+
+    return send_file(
+        ruta,
+        mimetype="application/pdf",
+        as_attachment=False,
+        download_name=nombre_original or ruta.name,
+    )
+
+
+# ============================================================================
+# 10. IMPORTACIÓN MASIVA DESDE EXCEL
+# ============================================================================
+
+# Campos obligatorios que debe indicar la leyenda de la interfaz.
+CABECERAS_EXCEL = (
+    ("titulo", "Título del trabajo (obligatorio)", True),
+    ("autor", "Autor o tesista", False),
+    ("tutor", "Tutor", False),
+    ("revisor", "Revisor", False),
+    ("asesor", "Asesor", False),
+    ("anio", "Año de publicación", False),
+    ("codigo", "Código de biblioteca (nombre del PDF: T.1526, TM-2615, PG.1316)", False),
+)
+
+
+@bp_documentos.route("/importar", methods=["GET"])
+def formulario_importar():
+    """
+    Muestra el formulario de importación de Excel.
+
+    ENTRADA:
+        No recibe parámetros.
+
+    SALIDA:
+        Plantilla documento_importar.html con la leyenda de cabeceras.
+    """
+
+    redireccion = _verificar_usuario()
+
+    if redireccion:
+        return redireccion
+
+    return render_template(
+        "documento_importar.html",
+        cabeceras=CABECERAS_EXCEL,
+        resultado=None,
+        errores=[],
+    )
+
+
+@bp_documentos.route("/importar", methods=["POST"])
+def importar():
+    """
+    Procesa la importación de un archivo Excel.
+
+    ENTRADA:
+        archivo_excel: archivo .xlsx enviado en el formulario.
+
+    SALIDA:
+        La misma plantilla con el resultado detallado de la importación:
+        filas importadas, duplicadas, completadas y con error.
+    """
+
+    redireccion = _verificar_usuario()
+
+    if redireccion:
+        return redireccion
+
+    from apps.documentos.importacion_excel import importar_excel
+
+    archivo = request.files.get("archivo_excel")
+
+    errores = []
+
+    if not archivo or not archivo.filename:
+        errores.append("Debe seleccionar un archivo Excel.")
+    else:
+
+        extension = Path(archivo.filename).suffix.lower()
+
+        if extension not in (".xlsx", ".xlsm"):
+
+            errores.append(
+                "Solo se aceptan archivos Excel .xlsx. "
+                "Si su archivo es .xls antiguo, guárdelo como .xlsx "
+                "desde Excel o LibreOffice."
+            )
+
+    if errores:
+
+        return render_template(
+            "documento_importar.html",
+            cabeceras=CABECERAS_EXCEL,
+            resultado=None,
+            errores=errores,
+        ), 400
+
+    # ------------------------------------------------------------------------
+    # Guardar el archivo temporalmente en storage/importaciones/.
+    # ------------------------------------------------------------------------
+
+    ruta_importaciones = RUTA_ALMACENAMIENTO.parent / "importaciones"
+
+    ruta_importaciones.mkdir(parents=True, exist_ok=True)
+
+    nombre_saneado = secure_filename(archivo.filename)
+
+    ruta_destino = ruta_importaciones / f"{uuid.uuid4().hex}_{nombre_saneado}"
+
+    archivo.save(ruta_destino)
+
+    # ------------------------------------------------------------------------
+    # Ejecutar la importación.
+    # ------------------------------------------------------------------------
+
+    resultado = importar_excel(
+        ruta_destino,
+        g.usuario["id_usuario"],
+        nombre_archivo=archivo.filename,
+    )
+
+    if not resultado["exito"]:
+
+        return render_template(
+            "documento_importar.html",
+            cabeceras=CABECERAS_EXCEL,
+            resultado=resultado,
+            errores=resultado["errores"],
+        ), 400
+
+    return render_template(
+        "documento_importar.html",
+        cabeceras=CABECERAS_EXCEL,
+        resultado=resultado,
+        errores=[],
+    )

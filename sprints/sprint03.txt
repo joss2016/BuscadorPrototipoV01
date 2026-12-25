@@ -1,0 +1,563 @@
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+SISTEMA: Comparación de los métodos Booleano, TF-IDF y BM25
+TESIS: Evaluación comparativa de los métodos Booleano, TF-IDF y BM25 para
+       la búsqueda de trabajos de grado de la Carrera de Informática
+       de la UMSA
+
+REGISTRO DE SPRINTS
+===============================================================  ============
+SPRINT N°:        03
+FECHA DE INICIO:  10/12/2026
+FECHA DE CIERRE:  10/12/2026
+METODOLOGÍA:      Scrum (sprint 03 = evaluación, métricas e importación)
+===============================================================  ============
+
+------------------------------------------------------------------------------
+1. OBJETIVO DEL SPRINT
+------------------------------------------------------------------------------
+
+Cerrar el ciclo experimental de la tesis. Al final del sprint el prototipo
+debía poder:
+
+    1. Detectar y bloquear trabajos duplicados.
+    2. Mostrar el código de biblioteca y abrir el PDF del trabajo.
+    3. Importar listados masivos desde Excel.
+    4. Registrar cada consulta con sus resultados de los tres métodos.
+    5. Permitir evaluar la relevancia (1 a 10) de cada documento.
+    6. Calcular y almacenar precisión, recall y F1.
+    7. Contrastar la hipótesis con Friedman y Wilcoxon.
+    8. Presentar los resultados en un panel con gráfico.
+
+------------------------------------------------------------------------------
+2. REQUISITOS DEL CLIENTE ATENDIDOS
+------------------------------------------------------------------------------
+
+R1. Impedir la carga de un trabajo duplicado
+    El módulo de carga ahora detecta duplicados con tres señales
+    (ver sección 3). Si el trabajo ya existe, el formulario se abre en
+    modo EDICIÓN sobre el registro existente, con sus datos cargados,
+    para completarlo o corregirlo en lugar de crear uno nuevo.
+
+R2. Mostrar el código de biblioteca
+    El nombre físico del PDF (T.1526, T-1443, TM-2615, PG.1316) es el
+    código asignado por la biblioteca. Se almacena como
+    codigo_biblioteca_original y aparece:
+        - En el listado de trabajos, como primera columna.
+        - En el detalle, al final, después de las palabras clave.
+    Al pulsar el código se abre el PDF en el navegador si está
+    disponible; si no, se muestra la página archivo_no_disponible.html.
+
+R3. Importación masiva desde Excel
+    Interfaz con leyenda de campos requeridos. La primera fila del
+    archivo contiene los nombres de columna y EL ORDEN NO IMPORTA: cada
+    columna se asocia al campo cuyo nombre coincida con su cabecera.
+    Al final se informa, por bloques, qué registros:
+        - se crearon (nuevos e incompletos),
+        - se completaron (ya existían y se les agregaron datos),
+        - se omitieron por duplicados,
+        - fallaron.
+
+R4. Completar registros incompletos al cargar su PDF
+    Un registro importado de Excel queda en estado INCOMPLETO y sin
+    archivo. Al cargar después el PDF de ese trabajo, la detección por
+    código de biblioteca lo reconoce y abre el formulario con los datos
+    ya registrados, para completar lo que falte y asociar el archivo.
+
+R5. Verificación de personas en la importación
+    La importación usa guardar_documento(), la misma función del
+    formulario. Las personas (autor, tutor, revisor, asesor) se buscan
+    por nombre normalizado en la tabla personas y se reutilizan si ya
+    existen; si no, se crean. Se vinculan en documento_personas con su
+    rol.
+
+------------------------------------------------------------------------------
+3. DECISIONES DE DISEÑO
+------------------------------------------------------------------------------
+
+3.1. Detección de duplicados (apps/documentos/duplicados.py)
+
+    SEÑAL 1 - HASH SHA-256 DEL ARCHIVO (bloqueante)
+        Dos archivos idénticos producen el mismo hash.
+        Índice único parcial: uq_documentos_hash_sha256.
+
+    SEÑAL 2 - CÓDIGO DE BIBLIOTECA (bloqueante)
+        Es el identificador que la biblioteca asignó al trabajo.
+        Se normaliza para que T.1526, T-1526 y T_1526 sean equivalentes.
+        Índice único parcial: uq_documentos_codigo_biblioteca.
+
+    SEÑAL 3 - HUELLA DE METADATOS (solo advierte)
+        SHA-256 de título normalizado + autor + año.
+        NO bloquea, porque puede haber trabajos distintos con el mismo
+        título, autor y año (por ejemplo, una tesis y su artículo).
+
+    JUSTIFICACIÓN DE LOS ÍNDICES PARCIALES:
+        Los registros importados desde Excel no tienen PDF, por lo que
+        su hash es NULL. Un índice único parcial (WHERE hash IS NOT NULL)
+        restringe solo los documentos con archivo y permite muchos NULL.
+
+    DOBLE DEFENSA:
+        1. La aplicación verifica antes de insertar y muestra un mensaje
+           útil con el registro existente.
+        2. Los índices únicos de la base impiden el duplicado aunque dos
+           usuarios guarden simultáneamente.
+
+3.2. Código de biblioteca
+
+    Se guardan dos valores:
+        codigo_biblioteca_original    tal como aparece (T.1526)
+        codigo_biblioteca_normalizado para comparar (t 1526)
+
+    La normalización convierte a minúsculas y unifica separadores.
+    Si el usuario no lo escribe, se extrae del nombre del archivo PDF,
+    eliminando la ruta y el prefijo uuid_ que agrega el servidor.
+
+3.3. Visor de PDF
+
+    Ruta: GET /documentos/<id>/archivo
+
+    SEGURIDAD:
+        La ruta del archivo se valida contra la carpeta storage/pdf/.
+        Así, aunque alguien manipulase ruta_archivo en la base de datos,
+        no podría leer un archivo arbitrario del servidor.
+
+3.4. Importación de Excel
+
+    Normalización de cabeceras:
+        "Título" -> titulo ; "AÑO" -> ano ; "Código PDF" -> codigo_pdf
+        Se eliminan tildes y se reemplazan separadores por guion bajo.
+
+    Sinónimos admitidos por campo (ya normalizados):
+        titulo:    titulo, nombre, tema, titulo_del_trabajo
+        autor:     autor, autores, postulante, tesista, estudiante
+        tutor:     tutor, tutores, docente_tutor, guia
+        revisor:   revisor, revisores
+        asesor:    asesor, asesores
+        anio:      anio, ano, gestion, year, fecha
+        codigo:    codigo, codigo_pdf, nombre_archivo, archivo, nro
+
+    LÓGICA POR FILA:
+        1. ¿Existe un documento con el mismo código de biblioteca?
+           -> DUPLICADA (se omite).
+        2. ¿Existe un documento con el mismo título y autor, sin código?
+           -> se COMPLETA con los datos que le falten (nunca sobrescribe
+              un valor existente).
+        3. No existe -> se CREA con estado INCOMPLETO y origen EXCEL.
+
+    IMPORTANTE:
+        _completar_documento() NUNCA sobrescribe un valor ya presente.
+        Una importación de Excel no puede dañar datos ya revisados.
+
+3.5. Registro de la consulta
+
+    Cada búsqueda se registra en la tabla consultas con:
+        - texto original y normalizado,
+        - límite de resultados,
+        - umbral de relevancia,
+        - parámetros de cada método en JSONB (para reproducibilidad),
+        - total de documentos del repositorio en ese momento.
+
+    Los resultados de los tres métodos se guardan en resultados_busqueda
+    con su posición y puntaje.
+
+3.6. Juicios de relevancia
+
+    Escala 1 a 10. Umbral por defecto: >= 7 se considera relevante.
+
+    CLAVE DE DECISIÓN:
+        El juicio se guarda por (consulta, documento, usuario), NO por
+        método. Un documento es relevante o no para una consulta, con
+        independencia de qué método lo devolvió. Si se guardara por
+        método, el recall de cada método se calcularía contra un
+        conjunto de referencia distinto y los métodos no serían
+        comparables.
+
+    Se registra metodo_observado (la columna desde la que se evaluó)
+    solo para análisis de sesgo, no para las métricas.
+
+    Si el usuario cambia de opinión, se actualiza la fila y se
+    incrementa cantidad_modificaciones.
+
+3.7. Métricas
+
+    PRECISIÓN = VP / (VP + FP)
+    RECALL    = VP / (VP + FN)
+    F1        = 2 * P * R / (P + R)
+
+    DEFINICIÓN OPERATIVA DEL UNIVERSO RELEVANTE:
+        Rel = documentos con juicio >= umbral en esa consulta.
+
+        Es la definición admitida cuando el juicio se construye sobre los
+        resultados recuperados. Su limitación debe declararse en la tesis:
+        el recall así calculado es relativo al conjunto evaluado, no un
+        recall absoluto del repositorio.
+
+    CASOS NO CALCULABLES:
+        - Sin recuperados: precisión = 0.
+        - Sin relevantes conocidos: recall y F1 = None (no 0), porque el
+          problema es del conjunto de evaluación, no del método.
+
+    PROMEDIO:
+        Media macro: cada consulta aporta un dato, no cada documento.
+
+3.8. Estadística
+
+    Unidad de análisis: la consulta.
+
+    FRIEDMAN
+        No paramétrica, medidas repetidas, tres condiciones.
+        H0: los tres métodos tienen el mismo desempeño medio.
+
+        POR QUÉ NO ANOVA:
+            Las métricas están acotadas en [0, 1] y en muestras pequeñas
+            (20 a 50 consultas) no se puede suponer normalidad.
+
+    WILCOXON
+        Solo si Friedman encuentra diferencias. Compara por pares:
+            BM25 vs TF-IDF, BM25 vs Booleano, TF-IDF vs Booleano.
+
+    HOLM-BONFERRONI
+        Ajuste por comparaciones múltiples (3 pruebas). Más potente que
+        Bonferroni clásico y controla el error tipo I.
+
+    NIVEL DE SIGNIFICACIÓN: alpha = 0.05.
+
+    MINIMO_CONSULTAS = 5 para que el contraste sea interpretable.
+
+------------------------------------------------------------------------------
+4. ARCHIVOS CREADOS EN ESTE SPRINT
+------------------------------------------------------------------------------
+
+4.1. Base de datos
+
+    database/07_duplicados_codigo_biblioteca.sql
+        - codigo_biblioteca_original / codigo_biblioteca_normalizado
+        - huella_metadatos
+        - origen_registro, estado_completitud, fecha_hora_ultima_actualizacion
+        - índices únicos parciales uq_documentos_hash_sha256 y
+          uq_documentos_codigo_biblioteca
+        - índices idx_documentos_huella_metadatos, estado_completitud,
+          origen_registro
+        - restricciones chk_documentos_origen_registro y
+          chk_documentos_estado_completitud
+        - tabla importaciones_excel (auditoría de cada importación)
+        - verificación previa de duplicados existentes antes de crear
+          los índices únicos
+
+4.2. Módulos nuevos
+
+    apps/documentos/duplicados.py
+        normalizar_codigo_biblioteca, extraer_codigo_de_nombre_archivo,
+        calcular_hash_archivo, calcular_huella_metadatos,
+        buscar_duplicado, normalizar_datos_duplicados,
+        calcular_estado_completitud, campos_faltantes
+
+    apps/documentos/importacion_excel.py
+        normalizar_cabecera, construir_mapa_columnas, leer_filas,
+        convertir_valor_texto, fila_a_documento, importar_excel,
+        _buscar_por_codigo, _buscar_por_titulo_autor,
+        _completar_documento, _registrar_importacion
+
+    apps/evaluacion/__init__.py
+    apps/evaluacion/repositorio_evaluacion.py
+        registrar_consulta, obtener_consulta, marcar_consulta_evaluada,
+        registrar_resultados, obtener_resultados_de_consulta,
+        guardar_juicio, obtener_juicios, obtener_documento_con_juicio,
+        contar_juicios
+
+    apps/evaluacion/metricas.py
+        calcular_conteos, calcular_precision, calcular_recall, calcular_f1,
+        calcular_metricas_consulta, guardar_metricas,
+        obtener_metricas_por_consulta, resumir_por_metodo,
+        obtener_valores_por_metodo
+
+    apps/evaluacion/estadistica.py
+        prueba_friedman, prueba_wilcoxon, ajuste_holm,
+        analizar_metrica, analizar_todo, interpretar
+
+    apps/web/routes_evaluacion.py
+        POST /evaluacion/relevancia
+        GET  /evaluacion/consulta/<id>
+        GET  /evaluacion/metricas
+
+4.3. Plantillas nuevas
+
+    apps/web/templates/documento_importar.html
+    apps/web/templates/evaluacion_consulta.html
+    apps/web/templates/evaluacion_panel.html
+    apps/web/templates/archivo_no_disponible.html
+
+4.4. Plantillas modificadas
+
+    base.html              Menú reorganizado: Buscar, Trabajos, Métricas,
+                           Importar, + Agregar trabajo, usuario, Salir.
+    documento_formulario.html
+                           Campo de código de biblioteca y aviso de
+                           duplicado (bloqueante o informativo).
+    documentos_lista.html  Columna de código con enlace al PDF e insignia
+                           de registro INCOMPLETO.
+    detalle.html           Bloque de código de biblioteca después de las
+                           palabras clave, con indicador de disponibilidad;
+                           evaluación conectada a la consulta; botones
+                           Modificar y Eliminar habilitados.
+    fragmento_resultado.html
+                           Evaluación real con fetch, identificador único
+                           por método, estado del juicio y explicación del
+                           puntaje.
+    busqueda.html          Barra de evaluación y enlace a métricas de la
+                           consulta.
+
+4.5. Módulos modificados
+
+    apps/web/app.py                     Blueprint bp_evaluacion.
+    apps/web/routes_busqueda.py         Registro de consulta y resultados;
+                                        juicios previos; detalle con
+                                        id_consulta.
+    apps/web/routes_documentos.py       Precarga con detección de
+                                        duplicados; ruta de visualización
+                                        de PDF; rutas de importación.
+    apps/documentos/repositorio_documentos.py
+                                        Código, hash, huella, origen y
+                                        completitud en guardar_documento();
+                                        verificación previa de duplicados;
+                                        manejo de los índices únicos.
+    apps/documentos/precarga_formulario.py
+                                        precargar_desde_pdf devuelve también
+                                        el duplicado detectado.
+    apps/busqueda/booleano.py           Desempate por cobertura del
+                                        documento y detalle explicativo.
+    apps/documentos/importacion_excel.py
+                                        convertir_valor_texto elimina
+                                        comillas externas de las celdas.
+    static/js/app.js                    Guardado de relevancia con fetch;
+                                        botón Limpiar; estado de carga.
+    static/css/estilos.css              Secciones 16 a 20: código/archivo,
+                                        aviso de duplicado, importación,
+                                        métricas, estado del juicio,
+                                        barra de evaluación, gráfico.
+    requirements.txt                    openpyxl y scipy agregados.
+
+4.6. Herramientas de prueba y mantenimiento
+
+    tools/probar_importacion.py       10 grupos de verificaciones.
+    tools/probar_evaluacion.py        10 grupos de verificaciones.
+    tools/generar_excel_prueba.py     Genera un .xlsx de prueba.
+    tools/limpiar_comillas.py         Corrige títulos con comillas externas.
+    tools/eliminar_documentos_demo.py Elimina los PDFs de demostración.
+    tools/purgar_restos_prueba.py     Limpia restos de pruebas.
+    tools/estado_bd.py                Resumen del estado de la base.
+    tools/qa_sprint3.mjs              Verificación visual del sprint.
+
+------------------------------------------------------------------------------
+5. PRUEBAS REALIZADAS Y RESULTADOS
+------------------------------------------------------------------------------
+
+5.1. Importación de Excel (tools/probar_importacion.py)
+
+    1. Normalización de cabeceras con tildes y mayúsculas        OK
+    2. Mapeo por cabecera independiente del orden                OK
+    3. Normalización de códigos T.1526 = T-1526 = T_1526         OK
+    4. Extracción del código con ruta y prefijo uuid             OK
+    5. Primera importación: 3 nuevos, 1 duplicado, 1 error       OK
+    6. Registros INCOMPLETOS, origen EXCEL, texto combinado      OK
+    7. Personas con roles AUTOR, TUTOR y ASESOR                  OK
+    8. Segunda importación: 0 nuevos, 4 duplicados (idempotente)  OK
+    9. Completado sin sobrescribir valores existentes             OK
+   10. Duplicado por hash de archivo rechazado                   OK
+   11. Auditoría en importaciones_excel                          OK
+
+    RESULTADO: 11/11 superadas.
+
+5.2. Evaluación y métricas (tools/probar_evaluacion.py)
+
+    1. Precisión, recall y F1 con valores calculados a mano       OK
+    2. Casos no calculables (sin relevantes -> None)              OK
+    3. Registro de consulta y resultados                          OK
+    4. Juicios guardados y coincidentes                           OK
+    5. Relevancia fuera de rango rechazada                        OK
+    6. Actualización de juicio e incremento de modificaciones      OK
+    7. Conteos VP/FP/FN y métricas verificados a mano             OK
+    8. Persistencia en metricas_evaluacion                        OK
+    9. Media macro de F1 por método                               OK
+   10. Friedman significativo con datos claros                    OK
+   11. Wilcoxon significativo y diferencia positiva               OK
+   12. Ajuste de Holm                                            OK
+   13. Casos no calculables (sin variación, muestra insuficiente) OK
+   14. POST /evaluacion/relevancia                               OK
+   15. Relevancia inválida (400) y consulta inexistente (404)    OK
+   16. Páginas de métricas por consulta y panel general          OK
+
+    RESULTADO: 16/16 superadas.
+
+5.3. Flujo de carga (tools/probar_carga.py)
+
+    Las 14 verificaciones originales siguen pasando, con una adicional:
+    12a. La eliminación de un documento CON resultados de búsqueda se
+         rechaza correctamente (protección de evidencia experimental).
+
+    RESULTADO: 15/15 superadas.
+
+5.4. Motores (tools/probar_motores.py)
+
+    Todas las verificaciones de fórmulas siguen pasando tras el cambio
+    de desempate en el motor Booleano.
+
+5.5. Verificación visual (tools/qa_sprint3.mjs)
+
+    - Menú completo y sin desbordamiento.
+    - Importación con leyenda, resumen y bloques de resultado.
+    - Listado con código de biblioteca.
+    - Evaluación de relevancia guardada en línea (fetch) sin recargar:
+      el indicador pasó a "Evaluado: 9/10 — relevante".
+    - Panel de métricas con gráfico SVG y contraste estadístico.
+    - 0 errores de consola y 0 peticiones fallidas.
+
+------------------------------------------------------------------------------
+6. DEFECTOS ENCONTRADOS Y CORREGIDOS
+------------------------------------------------------------------------------
+
+6.1. PostgreSQL en español: eliminación con evidencia devolvía error 500
+
+    SÍNTOMA: al intentar eliminar un documento con resultados de
+    búsqueda, el servidor devolvía un error 500 en lugar de un mensaje.
+
+    CAUSA: documento_repositorio.eliminar_documento buscaba la cadena
+    "foreign key" en el mensaje de la excepción. Con el servidor
+    configurado en español, PostgreSQL dice "viola la llave foránea",
+    por lo que la condición nunca se cumplía y la excepción se
+    propagaba.
+
+    CORRECCIÓN: se comprueban las variantes en español y en inglés y,
+    además, el código SQLSTATE 23503, que es independiente del idioma.
+
+    IMPORTANCIA: era un error real de producción, no de la prueba.
+
+6.2. El indicador del juicio no se actualizaba
+
+    SÍNTOMA: al guardar la relevancia, el texto seguía diciendo
+    "Sin evaluar".
+
+    CAUSA: el JavaScript buscaba el indicador por data-estado-id con el
+    valor "BOOLEANO-123", pero la plantilla escribía "123".
+
+    CORRECCIÓN: la plantilla escribe ahora el identificador completo.
+
+6.3. El mensaje de contraste se mostraba dos veces
+
+    SÍNTOMA: el panel repetía el mismo aviso cuando Friedman no era
+    calculable.
+
+    CORRECCIÓN: el bloque se muestra una vez por métrica, dentro de la
+    rama calculable o en su lugar.
+
+6.4. Menú de cabecera desbordado
+
+    SÍNTOMA (visto en captura): con seis opciones, la cabecera se
+    desbordaba.
+
+    CORRECCIÓN: el menú se reorganizó (Buscar, Trabajos, Métricas,
+    Importar), la acción principal quedó junto al usuario y el nombre
+    visible se limita a 180 px con truncado y tooltip.
+
+6.5. Títulos con comillas del PDF o del Excel
+
+    SÍNTOMA: los títulos aparecían como "SISTEMA DE... o ‘MODELO DE...
+
+    CAUSA: la extracción del PDF y algunas celdas de Excel incluyen el
+    valor entre comillas, incluso con pares mixtos (“...")
+
+    CORRECCIÓN:
+        - tools/limpiar_comillas.py corrigió 24 títulos reales.
+        - importacion_excel.convertir_valor_texto elimina las comillas
+          externas al importar, para que no vuelva a ocurrir.
+        - La lógica distingue las comillas legítimas internas
+          (por ejemplo: SISTEMA DE... CASO: TRANSPORTE) y las conserva.
+
+6.6. Documentos de demostración contaminaban el experimento
+
+    HALLAZGO: uno de los PDFs de prueba aparecía como primer resultado
+    de una consulta real en los tres métodos.
+
+    CORRECCIÓN: tools/eliminar_documentos_demo.py retira los documentos
+    de demostración junto con sus resultados, juicios y las métricas de
+    las consultas afectadas. El repositorio quedó con 59 documentos
+    reales.
+
+6.7. Las pruebas modificaban datos del experimento real
+
+    SÍNTOMA: las pruebas de carga registraban consultas reales y las
+    métricas del panel cambiaban tras cada ejecución.
+
+    CORRECCIÓN:
+        - Cada prueba usa un texto de consulta propio (QA_...).
+        - La limpieza borra primero la consulta y después el documento,
+          respetando el orden que exige la clave foránea.
+        - tools/purgar_restos_prueba.py elimina cualquier resto de
+          ejecuciones interrumpidas.
+
+6.8. enums y estructuras no soportadas en plantillas
+
+    Jinja2 no tiene enumerate(). El gráfico SVG se reescribió con
+    range() y acceso por índice.
+
+6.9. Motor Booleano: puntajes idénticos
+
+    OBSERVACIÓN: todos los documentos con los mismos términos
+    coincidentes obtenían el mismo puntaje.
+
+    CORRECCIÓN: se mantiene el puntaje (cantidad de coincidencias, que
+    es lo propio del modelo) y se añade un desempate por cobertura del
+    documento. El detalle del puntaje, con la cobertura, se muestra en
+    el tooltip de cada resultado.
+
+------------------------------------------------------------------------------
+7. OBSERVACIONES METODOLÓGICAS PARA LA TESIS
+------------------------------------------------------------------------------
+
+7.1. La detección de duplicados es requisito del experimento, no solo de
+     la interfaz: un documento repetido alteraría los conteos de VP, FP
+     y FN.
+
+7.2. La importación desde Excel produce registros INCOMPLETOS. Esto debe
+     declararse en la tesis, porque el texto combinado de esos registros
+     es más corto que el de los documentos con PDF, lo que afecta a la
+     normalización por longitud de TF-IDF y BM25.
+
+7.3. El conjunto de evaluación se construye sobre los resultados
+     recuperados. El recall es por tanto relativo al conjunto evaluado.
+
+7.4. El tamaño del repositorio (59 documentos) es pequeño para BM25:
+     los valores de IDF cambian mucho con pocos documentos, y la
+     diferencia entre métodos puede ser menos estable. Conviene
+     reportarlo junto con los resultados.
+
+7.5. El umbral de relevancia (>= 7) es una decisión del prototipo y debe
+     justificarse. Los resultados son sensibles a ese umbral; el panel
+     permite filtrar por umbral para verificarlo.
+
+------------------------------------------------------------------------------
+8. PENDIENTE
+------------------------------------------------------------------------------
+
+- Cargar los PDFs reales de los registros importados para completarlos.
+- Ampliar el conjunto de consultas de prueba con juicios de relevancia.
+- Exportar los resultados (CSV) para el anexo de la tesis.
+- Revisión final de textos y manual de usuario.
+
+------------------------------------------------------------------------------
+9. ESTADO AL CIERRE DEL SPRINT
+------------------------------------------------------------------------------
+
+    Detección de duplicados .............. COMPLETADA Y VERIFICADA
+    Código de biblioteca y visor PDF ..... COMPLETADA Y VERIFICADA
+    Importación desde Excel .............. COMPLETADA Y VERIFICADA
+    Registro de consultas y resultados ... COMPLETADA Y VERIFICADA
+    Juicios de relevancia ................ COMPLETADA Y VERIFICADA
+    Precisión, recall y F1 ............... COMPLETADA Y VERIFICADA
+    Friedman, Wilcoxon y Holm ............ COMPLETADA Y VERIFICADA
+    Panel con gráfico .................... COMPLETADA Y VERIFICADA
+    Exportación de resultados ............ PENDIENTE
+
+===============================================================================
+FIN DEL REGISTRO DEL SPRINT 03
+===============================================================================

@@ -119,10 +119,20 @@ def probar_booleano():
     assert set(ids) == {1, 2, 3, 4}, ids
     print(f"   OR  -> {ids} (esperado 1,2,3,4): OK")
 
-    # AND: ninguna palabra aparece en dos documentos distintos.
+    # AND: ningún documento tiene AMBOS términos (recuperacion y
+    # neuronales).
+    #
+    # DESDE EL SPRINT 04 hay respaldo: si el AND no encuentra nada, el
+    # motor repite la consulta con OR (sin repetir documentos) y lo indica
+    # con "operador_aplicado". Es la estrategia solicitada para que el
+    # método Booleano no devuelva cero resultados cuando el usuario elige
+    # AND.
     resultados = motor.buscar("recuperacion neuronales", operador_predeterminado="AND")
-    assert resultados == [], resultados
-    print("   AND -> [] (sin documentos con ambos términos): OK")
+    ids = [r["id_documento"] for r in resultados]
+    assert motor.ultimo_operador_respaldo == "OR", motor.ultimo_operador_respaldo
+    assert set(ids) == {1, 2, 3, 4}, ids
+    assert len(ids) == len(set(ids)), "documentos repetidos en el respaldo"
+    print(f"   AND sin coincidencias -> respaldo OR {ids}: OK")
 
     # AND con términos del mismo documento.
     resultados = motor.buscar("recuperacion AND informacion")

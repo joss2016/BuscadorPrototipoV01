@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-14T00:00:00.000Z" agent="PrototipoBuscador" version="24.0.0" type="device">
+  <diagram id="entidad-relacion" name="Entidad-Relacion">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- NOTA DE ESTILO: tabla con encabezado azul y filas alternas -->
+
+        <!-- documentos -->
+        <mxCell id="documentos" value="&lt;div style=&quot;font-weight:bold;background:#1F4E79;color:#fff;padding:4px;&quot;&gt;documentos&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:4px;font-size:11px&quot;&gt;id_documento &lt;b&gt;PK&lt;/b&gt;&lt;br&gt;titulo_original&lt;br&gt;titulo_normalizado&lt;br&gt;tipo_trabajo_original&lt;br&gt;nivel_academico&lt;br&gt;anio_publicacion&lt;br&gt;resumen_original&lt;br&gt;palabras_clave_original&lt;br&gt;codigo_biblioteca_original&lt;br&gt;codigo_biblioteca_normalizado&lt;br&gt;hash_sha256&lt;br&gt;huella_metadatos&lt;br&gt;estado_registro&lt;br&gt;estado_completitud&lt;br&gt;origen_registro&lt;br&gt;texto_busqueda_combinado&lt;br&gt;ruta_archivo&lt;br&gt;id_importacion &lt;b&gt;FK&lt;/b&gt;&lt;/div&gt;" style="shape=partialRectangle;overflow=hidden;whiteSpace=wrap;html=1;fillColor=#F8FAFD;strokeColor=#1F4E79;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="560" y="40" width="240" height="330" as="geometry"/>
+        </mxCell>
+
+        <!-- personas -->
+        <mxCell id="personas" value="&lt;div style=&quot;font-weight:bold;background:#1F4E79;color:#fff;padding:4px;&quot;&gt;personas&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:4px;font-size:11px&quot;&gt;id_persona &lt;b&gt;PK&lt;/b&gt;&lt;br&gt;nombre_completo&lt;br&gt;nombre_normalizado&lt;br&gt;fecha_registro&lt;/div&gt;" style="shape=partialRectangle;overflow=hidden;whiteSpace=wrap;html=1;fillColor=#F8FAFD;strokeColor=#1F4E79;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="220" height="110" as="geometry"/>
+        </mxCell>
+
+        <!-- documento_personas -->
+        <mxCell id="documento_personas" value="&lt;div style=&quot;font-weight:bold;background:#1F4E79;color:#fff;padding:4px;&quot;&gt;documento_personas&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:4px;font-size:11px&quot;&gt;id_documento_persona &lt;b&gt;PK&lt;/b&gt;&lt;br&gt;id_documento &lt;b&gt;FK&lt;/b&gt;&lt;br&gt;id_persona &lt;b&gt;FK&lt;/b&gt;&lt;br&gt;rol&lt;br&gt;designacion_original&lt;br&gt;orden&lt;/div&gt;" style="shape=partialRectangle;overflow=hidden;whiteSpace=wrap;html=1;fillColor=#F8FAFD;strokeColor=#1F4E79;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="300" y="40" width="220" height="140" as="geometry"/>
+        </mxCell>
+
+        <!-- usuarios -->
+        <mxCell id="usuarios" value="&lt;div style=&quot;font-weight:bold;background:#1F4E79;color:#fff;padding:4px;&quot;&gt;usuarios&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:4px;font-size:11px&quot;&gt;id_usuario &lt;b&gt;PK&lt;/b&gt;&lt;br&gt;tipo_usuario&lt;br&gt;nombre_visible&lt;br&gt;correo_electronico&lt;br&gt;numero_celular&lt;br&gt;fecha_registro&lt;/div&gt;" style="shape=partialRectangle;overflow=hidden;whiteSpace=wrap;html=1;fillColor=#F8FAFD;strokeColor=#1F4E79;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="860" y="40" width="220" height="140" as="geometry"/>
+        </mxCell>
+
+        <!-- sesiones_usuario -->
+        <mxCell id="sesiones_usuario" value="&lt;div style=&quot;font-weight:bold;background:#1F4E79;color:#fff;padding:4px;&quot;&gt;sesiones_usuario&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:4px;font-size:11px&quot;&gt;id_sesion &lt;b&gt;PK&lt;/b&gt;&lt;br&gt;id_usuario &lt;b&gt;FK&lt;/b&gt;&lt;br&gt;identificador_sesion&lt;br&gt;direccion_ip&lt;br&gt;agente_usuario&lt;br&gt;fecha_ingreso&lt;/div&gt;" style="shape=partialRectangle;overflow=hidden;whiteSpace=wrap;html=1;fillColor=#F8FAFD;strokeColor=#1F4E79;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="40" width="220" height="140" as="geometry"/>
+        </mxCell>
+
+        <!-- consultas -->
+        <mxCell id="consultas" value="&lt;div style=&quot;font-weight:bold;background:#1F4E79;color:#fff;padding:4px;&quot;&gt;consultas&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:4px;font-size:11px&quot;&gt;id_consulta &lt;b&gt;PK&lt;/b&gt;&lt;br&gt;id_usuario &lt;b&gt;FK&lt;/b&gt;&lt;br&gt;id_sesion &lt;b&gt;FK&lt;/b&gt;&lt;br&gt;texto_consulta_original&lt;br&gt;texto_consulta_normalizado&lt;br&gt;parametros_booleano&lt;br&gt;parametros_tfidf&lt;br&gt;parametros_bm25&lt;br&gt;limite_resultados&lt;br&gt;umbral_relevancia&lt;br&gt;total_documentos_repositorio&lt;br&gt;fecha_consulta&lt;/div&gt;" style="shape=partialRectangle;overflow=hidden;whiteSpace=wrap;html=1;fillColor=#F8FAFD;strokeColor=#1F4E79;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="860" y="300" width="240" height="250" as="geometry"/>
+        </mxCell>
+
+        <!-- resultados_busqueda -->
+        <mxCell id="resultados_busqueda" value="&lt;div style=&quot;font-weight:bold;background:#1F4E79;color:#fff;padding:4px;&quot;&gt;resultados_busqueda&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:4px;font-size:11px&quot;&gt;id_resultado &lt;b&gt;PK&lt;/b&gt;&lt;br&gt;id_consulta &lt;b&gt;FK&lt;/b&gt;&lt;br&gt;id_documento &lt;b&gt;FK&lt;/b&gt;&lt;br&gt;metodo&lt;br&gt;posicion&lt;br&gt;puntaje&lt;br&gt;detalle&lt;/div&gt;" style="shape=partialRectangle;overflow=hidden;whiteSpace=wrap;html=1;fillColor=#F8FAFD;strokeColor=#1F4E79;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="1140" y="300" width="220" height="140" as="geometry"/>
+        </mxCell>
+
+        <!-- juicios_relevancia -->
+        <mxCell id="juicios_relevancia" value="&lt;div style=&quot;font-weight:bold;background:#1F4E79;color:#fff;padding:4px;&quot;&gt;juicios_relevancia&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:4px;font-size:11px&quot;&gt;id_juicio &lt;b&gt;PK&lt;/b&gt;&lt;br&gt;id_consulta &lt;b&gt;FK&lt;/b&gt;&lt;br&gt;id_documento &lt;b&gt;FK&lt;/b&gt;&lt;br&gt;id_usuario &lt;b&gt;FK&lt;/b&gt;&lt;br&gt;relevancia (1..10)&lt;br&gt;metodo_observado&lt;br&gt;cantidad_modificaciones&lt;br&gt;fecha_juicio&lt;/div&gt;" style="shape=partialRectangle;overflow=hidden;whiteSpace=wrap;html=1;fillColor=#F8FAFD;strokeColor=#1F4E79;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="1140" y="500" width="220" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- metricas_evaluacion -->
+        <mxCell id="metricas_evaluacion" value="&lt;div style=&quot;font-weight:bold;background:#1F4E79;color:#fff;padding:4px;&quot;&gt;metricas_evaluacion&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:4px;font-size:11px&quot;&gt;id_metrica &lt;b&gt;PK&lt;/b&gt;&lt;br&gt;id_consulta &lt;b&gt;FK&lt;/b&gt;&lt;br&gt;metodo&lt;br&gt;precision&lt;br&gt;recall&lt;br&gt;f1&lt;br&gt;verdaderos_positivos&lt;br&gt;falsos_positivos&lt;br&gt;falsos_negativos&lt;br&gt;umbral_relevancia&lt;br&gt;fecha_calculo&lt;/div&gt;" style="shape=partialRectangle;overflow=hidden;whiteSpace=wrap;html=1;fillColor=#F8FAFD;strokeColor=#1F4E79;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="560" y="420" width="240" height="230" as="geometry"/>
+        </mxCell>
+
+        <!-- importaciones_excel -->
+        <mxCell id="importaciones_excel" value="&lt;div style=&quot;font-weight:bold;background:#1F4E79;color:#fff;padding:4px;&quot;&gt;importaciones_excel&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:4px;font-size:11px&quot;&gt;id_importacion &lt;b&gt;PK&lt;/b&gt;&lt;br&gt;id_usuario &lt;b&gt;FK&lt;/b&gt;&lt;br&gt;nombre_archivo&lt;br&gt;total_filas&lt;br&gt;filas_importadas&lt;br&gt;filas_duplicadas&lt;br&gt;filas_completadas&lt;br&gt;filas_con_error&lt;br&gt;detalle_resultado&lt;br&gt;fecha_importacion&lt;/div&gt;" style="shape=partialRectangle;overflow=hidden;whiteSpace=wrap;html=1;fillColor=#F8FAFD;strokeColor=#1F4E79;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="300" width="220" height="200" as="geometry"/>
+        </mxCell>
+
+        <!-- RELACIONES -->
+        <mxCell id="r1" value="1 : N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERmany;html=1;strokeColor=#1F4E79;" edge="1" parent="1" source="documentos" target="documento_personas"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r2" value="1 : N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERmany;html=1;strokeColor=#1F4E79;" edge="1" parent="1" source="personas" target="documento_personas"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r3" value="1 : N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERmany;html=1;strokeColor=#1F4E79;" edge="1" parent="1" source="usuarios" target="sesiones_usuario"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r4" value="1 : N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERmany;html=1;strokeColor=#1F4E79;" edge="1" parent="1" source="usuarios" target="consultas"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r5" value="0..1 : N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERzeroToOne;endArrow=ERmany;html=1;strokeColor=#1F4E79;" edge="1" parent="1" source="sesiones_usuario" target="consultas"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r6" value="1 : N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERmany;html=1;strokeColor=#1F4E79;" edge="1" parent="1" source="consultas" target="resultados_busqueda"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r7" value="1 : N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERmany;html=1;strokeColor=#1F4E79;" edge="1" parent="1" source="documentos" target="resultados_busqueda"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r8" value="1 : N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERmany;html=1;strokeColor=#1F4E79;" edge="1" parent="1" source="consultas" target="juicios_relevancia"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r9" value="1 : N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERmany;html=1;strokeColor=#1F4E79;" edge="1" parent="1" source="documentos" target="juicios_relevancia"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r10" value="1 : N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERmany;html=1;strokeColor=#1F4E79;" edge="1" parent="1" source="usuarios" target="juicios_relevancia"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r11" value="1 : N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERmany;html=1;strokeColor=#1F4E79;" edge="1" parent="1" source="consultas" target="metricas_evaluacion"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r12" value="1 : N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERmany;html=1;strokeColor=#1F4E79;" edge="1" parent="1" source="usuarios" target="importaciones_excel"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

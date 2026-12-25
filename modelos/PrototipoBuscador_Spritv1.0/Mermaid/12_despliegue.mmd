@@ -1,0 +1,39 @@
+flowchart LR
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Despliegue (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    subgraph Cliente["Equipo del usuario"]
+        Nav["Navegador web<br/>(Chrome, Edge, Firefox)"]
+    end
+
+    subgraph Servidor["Servidor de aplicación"]
+        subgraph Python3["Entorno Python 3"]
+            Flask["Flask<br/>(run_server.py / flask run)"]
+            PyMuPDF["PyMuPDF<br/>(validación y extracción)"]
+            Openpyxl["openpyxl<br/>(importación Excel)"]
+            Scipy["scipy<br/>(Friedman, Wilcoxon)"]
+            Apps["Módulos de la aplicación<br/>(apps/)"]
+        end
+        subgraph Storage["storage/"]
+            Pdf["pdf/"]
+            Imp["importaciones/"]
+        end
+    end
+
+    subgraph DBServidor["Servidor de base de datos"]
+        BD[("PostgreSQL<br/>tesis_busquedav01")]
+    end
+
+    Nav -->|HTTP puerto 5000<br/>formularios y JSON| Flask
+    Flask --> Apps
+    Apps --> PyMuPDF
+    Apps --> Openpyxl
+    Apps --> Scipy
+    Apps --> Pdf
+    Apps --> Imp
+    Apps -->|psycopg2<br/>SQL parametrizado| BD
+    PyMuPDF --> Pdf
+    Openpyxl --> Imp

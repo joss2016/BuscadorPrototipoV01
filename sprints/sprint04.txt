@@ -1,0 +1,417 @@
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+SISTEMA: Comparación de los métodos Booleano, TF-IDF y BM25
+TESIS: Evaluación comparativa de los métodos Booleano, TF-IDF y BM25 para
+       la búsqueda de trabajos de grado de la Carrera de Informática
+       de la UMSA
+
+REGISTRO DE SPRINTS
+===============================================================  ============
+SPRINT N°:        04
+FECHA DE INICIO:  11/12/2026
+FECHA DE CIERRE:  11/12/2026
+METODOLOGÍA:      Scrum (sprint 04 = navegación de resultados y guías)
+===============================================================  ============
+
+------------------------------------------------------------------------------
+1. OBJETIVO DEL SPRINT
+------------------------------------------------------------------------------
+
+Resolver dos necesidades de usabilidad surgidas al evaluar resultados
+reales:
+
+    1. Al abrir el detalle de un trabajo en una pestaña nueva, no había
+       forma de volver a los resultados de la búsqueda para seguir
+       revisando los demás documentos.
+
+    2. La búsqueda devolvía un máximo de 10 resultados por método, sin
+       paginación. Con cerca de 5000 trabajos previstos, era necesario
+       poder navegar sobre todos los resultados.
+
+Adicionalmente, documentar el funcionamiento del buscador y crear la
+carpeta de material de consulta de la tesis.
+
+------------------------------------------------------------------------------
+2. REQUISITOS DEL CLIENTE ATENDIDOS
+------------------------------------------------------------------------------
+
+R1. Botón para volver a los resultados
+    La página de detalle del trabajo incluye ahora DOS botones
+    "Volver a los resultados": uno en la parte superior y otro al pie.
+    El botón regresa EXACTAMENTE a la página y con los filtros desde los
+    que se abrió el documento, no a la primera página.
+
+R2. Mostrar los primeros 100 resultados
+    La búsqueda muestra 100 resultados por defecto en cada columna.
+
+R3. Paginación completa
+    Controles al final de la sección de resultados:
+        - "« Primera" y "‹ Anterior"
+        - números de página alrededor de la actual
+        - "Siguiente ›" y "Última »"
+        - "Ir a la página" con un selector desplegable
+        - "Resultados por página" con las opciones 10, 20, 50, 100,
+          200 y 500
+
+R4. Lectura de todos los resultados antes de evaluar
+    Ahora es posible recorrer las páginas, abrir cada trabajo en una
+    pestaña nueva y volver a la página en la que estaba. La relevancia
+    se puede asignar o modificar en cualquier momento.
+
+R5. Claridad sobre el operador booleano
+    El selector se renombró a "Operador del método Booleano" y muestra
+    una nota: "Afecta solo a la columna Booleano. TF-IDF y BM25 siempre
+    consideran todos los términos." Se añadió además la ayuda de
+    operadores bajo el cuadro de texto.
+
+------------------------------------------------------------------------------
+3. DECISIONES DE DISEÑO
+------------------------------------------------------------------------------
+
+3.1. Paginación en el servidor, no en el cliente
+
+    Los motores recuperan TODAS las coincidencias (hasta
+    LIMITE_MAXIMO = 500) y el controlador corta la porción de la página.
+
+    ¿Por qué no paginar con JavaScript?
+        Porque el usuario debe poder navegar con el botón atrás del
+        navegador, compartir la URL de una página concreta y usar la
+        interfaz sin JavaScript (los formularios usan GET y tienen
+        alternativas <noscript>).
+
+3.2. La paginación NO registra consultas nuevas
+
+    DECISIÓN IMPORTANTE:
+        POST /busqueda  -> nueva consulta: se registra en la tabla.
+        GET  /busqueda  -> navegación: NO se registra.
+
+    Si cada cambio de página creara una consulta, la tabla consultas
+    tendría cientos de filas por cada búsqueda y las métricas se
+    calcularían sobre datos inflados.
+
+    Para mantener el contexto, los enlaces de paginación arrastran el
+    id_consulta. Al navegar se recuperan los juicios ya emitidos con ese
+    identificador.
+
+3.3. El conjunto evaluado NO cambia con la paginación
+
+    DECISIÓN METODOLÓGICA:
+        Aunque el usuario vea 100 resultados por página, el experimento
+        se registra y evalúa sobre los primeros TAMANO_EVALUACION = 10
+        resultados de cada método.
+
+    Justificación: el diseño experimental fija el límite de evaluación
+    en 10. Si el conjunto evaluado dependiera de cuántos resultados ve
+    el usuario, las métricas no serían comparables entre sesiones ni
+    entre usuarios.
+
+    Esto debe declararse en la tesis: la paginación es una función de
+    CONSULTA, no del experimento.
+
+3.4. Tamaño de página por defecto: 100
+
+    Es el valor que pidió el cliente. Con tres columnas son hasta 300
+    tarjetas por página; el selector permite bajarlo a 10, 20 o 50 para
+    una vista más rápida.
+
+3.5. Validación de parámetros
+
+    - tamano: si no está en (10, 20, 50, 100, 200, 500) se usa 100.
+    - pagina: si es menor que 1, se usa 1. Si supera el total, se usa
+      la última página.
+    - operador: si no es OR o AND, se usa OR.
+
+    Todo se valida en el servidor: un valor manipulado en la URL no
+    produce errores ni consultas costosas.
+
+3.6. Ventana de números de página
+
+    Con miles de páginas posibles, mostrar todos los números desbordaría
+    la barra. Se muestran 2 páginas a cada lado de la actual, más la
+    primera y la última con puntos suspensivos.
+
+3.7. Código de biblioteca en el detalle
+
+    El código se muestra en su propio bloque, después de las palabras
+    clave, con un indicador de disponibilidad del archivo. Ya existía
+    desde el sprint 03; en este sprint se verificó visualmente con datos
+    reales (T-1757, T-1820, etc.).
+
+------------------------------------------------------------------------------
+4. ARCHIVOS CREADOS EN ESTE SPRINT
+------------------------------------------------------------------------------
+
+4.1. Plantillas
+
+    apps/web/templates/fragmento_paginacion.html
+        Controles completos de paginación: tamaño de página, primera,
+        anterior, números, siguiente, última y salto directo.
+
+4.2. Guías y ejemplos
+
+    ejemplos/README.txt
+        Índice de la carpeta de ejemplos.
+
+    ejemplos/generar_ejemplo_trazado.py
+        Genera la traza completa de una búsqueda con valores reales.
+
+    ejemplos/sprint03/GUIA_DEL_BUSCADOR.txt
+        Guía conceptual y matemática de todo el proceso.
+
+    ejemplos/sprint03/salida_traza.txt
+        Traza con valores verificables paso a paso.
+
+    ejemplos/sprint03/GUIA_DE_PRUEBAS.txt
+        37 casos de prueba organizados en 9 partes.
+
+4.3. Carpeta de documentación de la tesis
+
+    doc_tesis/README.md
+        Explica el propósito de la carpeta.
+    doc_tesis/referencias/    (vacía, ignorada por Git)
+    doc_tesis/normativa/      (vacía, ignorada por Git)
+
+    .gitignore
+        Se agregó la exclusión de doc_tesis/* con excepción del
+        README.md, verificado con un archivo de prueba.
+
+4.4. Herramientas de prueba
+
+    tools/probar_paginacion.py       9 grupos de verificaciones.
+    tools/qa_paginacion.mjs          Verificación visual de paginación.
+    tools/qa_defecto100.mjs          Verificación del tamaño por defecto.
+    tools/revisar_documentos.py      Detección de huecos y basura.
+    tools/probar_operadores.py       Comportamiento de operadores.
+    tools/probar_operadores_metodos.py  Alcance del operador.
+
+------------------------------------------------------------------------------
+5. ARCHIVOS MODIFICADOS
+------------------------------------------------------------------------------
+
+    apps/web/routes_busqueda.py
+        - Constantes: TAMANOS_PAGINA, TAMANO_PAGINA_PREDETERMINADO = 100,
+          LIMITE_MAXIMO = 500, TAMANO_EVALUACION = 10.
+        - Lectura y validación de pagina, tamano y operador.
+        - Cálculo de totales por método, total de páginas y porción.
+        - Solo POST registra consulta; GET reutiliza id_consulta.
+        - Detalle: parámetros de contexto y url_volver.
+
+    apps/web/templates/busqueda.html
+        - Resumen de coincidencias totales.
+        - Contadores por columna con el total real.
+        - Inclusión de los controles de paginación.
+        - Ayuda de operadores bajo el cuadro de texto.
+        - Etiqueta "Operador del método Booleano" y su nota.
+
+    apps/web/templates/fragmento_resultado.html
+        - Enlace al detalle con contexto completo (consulta, operador,
+          página, tamaño, método).
+        - Cobertura visible en los resultados booleanos.
+
+    apps/web/templates/detalle.html
+        - Barra superior con "Volver a los resultados" y contexto.
+        - Botón de vuelta al pie.
+
+    static/css/estilos.css
+        - Sección 21: paginación (selector, controles, página activa,
+          botones deshabilitados).
+        - Sección 22: navegación del detalle.
+        - Sección 23: diseño adaptable.
+        - Sección 24: cobertura en resultados booleanos.
+
+    apps/busqueda/preprocesamiento.py
+        - "and", "or" y "not" agregados a PALABRAS_VACIAS.
+
+    tools/purgar_restos_prueba.py
+        - Borra importaciones_excel antes que el usuario (clave foránea).
+        - Amplía la detección de usuarios de prueba.
+
+    tools/probar_carga.py
+        - limpiar() borra consultas antes que usuarios (orden correcto).
+
+------------------------------------------------------------------------------
+6. PRUEBAS REALIZADAS Y RESULTADOS
+------------------------------------------------------------------------------
+
+6.1. Paginación (tools/probar_paginacion.py) — 9/9
+
+    1. Búsqueda inicial registra UNA consulta                  OK
+    2. Máximo 10 tarjetas con tamaño 10                        OK
+    3. Paginar con GET NO crea consultas                       OK
+    4. tamano=999 corregido al predeterminado                  OK
+    5. pagina=9999 corregida a la última                        OK
+    6. Tamaño 100 muestra más resultados                        OK
+    7. Detalle con botón de volver y contexto                   OK
+    8. Los seis tamaños permitidos responden                    OK
+    9. Paginación con operador AND                              OK
+
+    RESULTADO: 9/9 superadas.
+
+6.2. Verificación visual (tools/qa_paginacion.mjs)
+
+    - "Página 1 de 3", controles completos, selector 10..500.
+    - Navegar a la página 2 cambia los resultados.
+    - El enlace del detalle lleva pagina=2&tamano=10&metodo=BM25.
+    - El detalle muestra 2 botones "Volver a los resultados" y el
+      contexto "Búsqueda: «sistema» · desde la columna BM25 · página 2".
+    - Al pulsar volver se regresa a "Página 2 de 3".
+    - Al cambiar a tamaño 50 todo cabe en una página.
+    - 0 errores de consola, 0 peticiones fallidas.
+
+6.3. Tamaño por defecto (tools/qa_defecto100.mjs)
+
+    - Selector con 100 seleccionado sin indicarlo en la URL.
+    - 26 coincidencias por método.
+    - 78 tarjetas en pantalla (26 x 3).
+    - Recarga completa en 1.183 ms.
+
+6.4. Regresión completa
+
+    tools/probar_motores.py      PASA
+    tools/probar_paginacion.py   PASA
+    tools/probar_evaluacion.py   PASA
+    tools/probar_carga.py        PASA
+
+6.5. Integridad del repositorio
+
+    tools/revisar_documentos.py:
+        59 documentos, IDs 12 a 70, SIN HUECOS.
+        58 COMPLETO y 1 EN_REVISION, todos con PDF.
+        0 documentos importados sin archivo (se completaron).
+
+    CONCLUSIÓN: no se perdió ningún documento real. Los 62 anteriores
+    eran 59 reales + 3 de demostración.
+
+------------------------------------------------------------------------------
+7. DEFECTOS ENCONTRADOS Y CORREGIDOS
+------------------------------------------------------------------------------
+
+7.1. Estado inconsistente del motor Booleano con operadores en inglés
+
+    SÍNTOMA: el motor Booleano acepta "and", "or" y "not" como
+    operadores, pero esas palabras NO figuraban entre las palabras
+    vacías. En TF-IDF y BM25 se indexaban como TÉRMINOS LITERALES:
+    la consulta "redes and neuronales" buscaba el término "and".
+
+    CORRECCIÓN: se agregaron a PALABRAS_VACIAS. Ahora los tres métodos
+    ven la misma lista de términos, y solo el Booleano las intercepta
+    como operadores.
+
+    IMPACTO: sin esta corrección, una consulta escrita con operadores en
+    inglés habría devuelto conjuntos distintos en TF-IDF y BM25 frente a
+    la misma consulta en español, invalidando la comparación.
+
+7.2. Texto desactualizado en la interfaz
+
+    SÍNTOMA: "Cada método devuelve hasta 10 resultados" seguía
+    apareciendo tras implementar la paginación.
+
+    CORRECCIÓN: ahora informa que se puede paginar y ajustar el tamaño.
+
+7.3. Puntajes booleanos repetidos sin explicación visual
+
+    SÍNTOMA: en la columna Booleano aparecían diez resultados con
+    "Puntaje: 1.0000", sin que se entendiera el orden.
+
+    CAUSA: el modelo booleano no tiene ranking. El orden se define por
+    un desempate por cobertura, que solo estaba en el tooltip.
+
+    CORRECCIÓN: la cobertura se muestra como insignia junto al puntaje
+    (por ejemplo "0.36% de cobertura"). El orden real ahora es legible:
+    4.35% > 0.98% > 0.86% > 0.81%.
+
+7.4. Las pruebas de carga rompían la limpieza por claves foráneas
+
+    SÍNTOMA: probar_carga.py fallaba al borrar usuarios de prueba.
+
+    CAUSA: el prototipo ahora registra consultas asociadas al usuario
+    (fk_consultas_usuarios). Borrar el usuario sin borrar las consultas
+    viola la clave foránea.
+
+    CORRECCIÓN: limpiar() borra consultas antes que usuarios.
+    La misma corrección se aplicó a purgar_restos_prueba.py, que además
+    no borraba importaciones_excel.
+
+7.5. Acumulación de usuarios y consultas de prueba
+
+    HALLAZGO: tras varias sesiones había 15 usuarios de prueba y 7
+    consultas ajenas al experimento.
+
+    CORRECCIÓN: la purga reconoce ahora "Diagnostico", "Diag",
+    "Investigador Demo" y borra las importaciones antes que el usuario.
+
+7.6. Selector de operador confuso
+
+    SÍNTOMA: el usuario no entendía si el operador afectaba a toda la
+    búsqueda.
+
+    CORRECCIÓN: etiqueta explícita y nota que aclara su alcance.
+
+------------------------------------------------------------------------------
+8. OBSERVACIONES METODOLÓGICAS PARA LA TESIS
+------------------------------------------------------------------------------
+
+8.1. La paginación es una función de consulta, no del experimento. El
+     conjunto evaluado se fija en 10 resultados por método.
+
+8.2. El motor Booleano no produce ranking. El orden se define por
+     cantidad de coincidencias y, como desempate, por cobertura del
+     documento. Es una decisión del prototipo y debe declararse.
+
+8.3. "y", "o" y "no" se interpretan como operadores SOLO en el método
+     Booleano. En TF-IDF y BM25 son palabras vacías y se descartan.
+     Con "and", "or" y "not" ocurre lo mismo tras la corrección 7.1.
+
+8.4. Los documentos del repositorio son 59. Si el tamaño debe
+     reportarse en la tesis, debe coincidir con la fecha de la sesión
+     de evaluación: añadir o quitar documentos cambia los valores de
+     IDF y, por tanto, los resultados.
+
+8.5. Con 59 documentos, TF-IDF y BM25 devuelven conjuntos idénticos en
+     consultas de un solo término. Las diferencias aparecen con
+     consultas de varios términos y con conjuntos pequeños de
+     resultados.
+
+------------------------------------------------------------------------------
+9. DOCUMENTACIÓN ENTREGADA
+------------------------------------------------------------------------------
+
+    GUIA_DEL_BUSCADOR.txt
+        11 partes: flujo completo, preprocesamiento, índice invertido,
+        los tres motores con fórmulas y trazas, métricas, estadística,
+        alcance del operador, resumen y 10 preguntas del jurado.
+
+    salida_traza.txt
+        Valores reales verificables: IDF, TF, similitud coseno,
+        factores BM25, VP/FP/FN, métricas y estadísticos.
+
+    GUIA_DE_PRUEBAS.txt
+        37 casos con procedimiento, resultado esperado y evidencia.
+
+------------------------------------------------------------------------------
+10. PENDIENTE
+------------------------------------------------------------------------------
+
+- Cargar los PDFs reales de los registros pendientes.
+- Definir el conjunto de 20 a 30 consultas de evaluación.
+- Exportar resultados a CSV para el anexo.
+- Evaluar el rendimiento con un repositorio de ~5000 documentos.
+
+------------------------------------------------------------------------------
+11. ESTADO AL CIERRE DEL SPRINT
+------------------------------------------------------------------------------
+
+    Botón volver a resultados ........... COMPLETADO Y VERIFICADO
+    Paginación entre páginas ............ COMPLETADA Y VERIFICADA
+    Selector de tamaño de página ........ COMPLETADO Y VERIFICADO
+    100 resultados por defecto .......... COMPLETADO Y VERIFICADO
+    Guía del buscador ................... ENTREGADA
+    Guía de pruebas ..................... ENTREGADA
+    Traza de ejemplo .................... ENTREGADA
+    Carpeta doc_tesis ................... CREADA Y EXCLUIDA DE GIT
+    Corrección de stopwords en inglés ... COMPLETADA Y VERIFICADA
+    Exportación de resultados ........... PENDIENTE
+
+===============================================================================
+FIN DEL REGISTRO DEL SPRINT 04
+===============================================================================

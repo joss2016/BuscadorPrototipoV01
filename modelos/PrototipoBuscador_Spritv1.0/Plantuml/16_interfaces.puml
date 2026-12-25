@@ -1,0 +1,118 @@
+@startuml 16_interfaces
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Interfaces (pantallas de la interfaz web y rutas HTTP)
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Diagrama de interfaces - Pantallas y rutas de la aplicación web
+
+skinparam shadowing false
+skinparam rectangle {
+    BackgroundColor #F8FAFD
+    BorderColor #1F4E79
+}
+skinparam boundary {
+    BackgroundColor #FFFFFF
+    BorderColor #1F4E79
+}
+
+' ---------------------------------------------------------------------------
+' PANTALLAS
+' ---------------------------------------------------------------------------
+package "Pantallas (plantillas HTML)" {
+
+    rectangle "Pantalla: Ingreso\n(ingreso.html)" as P01 {
+        [Nombre completo, correo, celular\n(opcionales)] as C01
+        [Botón "Entrar"\n(o anónimo sin datos)] as C02
+    }
+
+    rectangle "Pantalla: Búsqueda\n(busqueda.html)" as P02 {
+        [Cuadro de consulta] as C03
+        [Operador booleano\n(botones OR / AND)] as C04
+        [Botón "Buscar con los 3 métodos"] as C05
+        [Tres columnas de resultados\nBooleano | TF-IDF | BM25] as C06
+        [Paginación y tamaño de página] as C07
+        [Barra de evaluación\ny enlace a métricas] as C08
+    }
+
+    rectangle "Pantalla: Detalle de trabajo\n(detalle.html)" as P03 {
+        [Datos bibliográficos completos] as C09
+        [Enlace al PDF y código de biblioteca] as C10
+        [Botones Modificar / Eliminar] as C11
+    }
+
+    rectangle "Pantalla: Listado de trabajos\n(documentos_lista.html)" as P04 {
+        [Tabla de trabajos\n(código, título, autor, año)] as C12
+        [Botón "+ Agregar trabajo"] as C13
+        [Acciones ver / modificar / eliminar] as C14
+    }
+
+    rectangle "Pantalla: Agregar / Modificar trabajo\n(documento_formulario.html)" as P05 {
+        [Carga de PDF:\n"Cargar PDF y extraer datos"] as C15
+        [Mensaje único de carga automática] as C16
+        [Valor registrado antes\nbajo cada etiqueta] as C17
+        [Campos del formulario] as C18
+        [Botones Guardar, Limpiar, Modificar] as C19
+    }
+
+    rectangle "Pantalla: Importar desde Excel\n(documento_importar.html)" as P06 {
+        [Leyenda de cabeceras] as C20
+        [Selector de archivo .xlsx] as C21
+        [Resumen de importación\n(importadas, duplicadas, etc.)] as C22
+    }
+
+    rectangle "Pantalla: Métricas de consulta\n(evaluacion_consulta.html)" as P07 {
+        [Tabla de precisión, recall, F1\npor método] as C23
+        [Contraste estadístico] as C24
+    }
+
+    rectangle "Pantalla: Panel general de métricas\n(evaluacion_panel.html)" as P08 {
+        [Promedios por método\n(media macro)] as C25
+        [Filtro por umbral de relevancia] as C26
+        [Gráfico comparativo SVG] as C27
+    }
+}
+
+' ---------------------------------------------------------------------------
+' RUTAS
+' ---------------------------------------------------------------------------
+package "Rutas HTTP (Flask)" {
+    rectangle "GET  /ingreso" as R01
+    rectangle "POST /ingreso" as R02
+    rectangle "GET  /salir" as R03
+    rectangle "GET  /busqueda" as R04
+    rectangle "POST /busqueda" as R05
+    rectangle "GET  /documento/<id>" as R06
+    rectangle "GET  /documentos/" as R07
+    rectangle "GET  /documentos/nuevo" as R08
+    rectangle "POST /documentos/precargar" as R09
+    rectangle "POST /documentos/guardar" as R10
+    rectangle "GET  /documentos/<id>/editar" as R11
+    rectangle "POST /documentos/<id>/guardar" as R12
+    rectangle "POST /documentos/<id>/eliminar" as R13
+    rectangle "GET  /documentos/<id>/archivo" as R14
+    rectangle "GET  /documentos/importar" as R15
+    rectangle "POST /documentos/importar" as R16
+    rectangle "POST /evaluacion/relevancia" as R17
+    rectangle "GET  /evaluacion/consulta/<id>" as R18
+    rectangle "GET  /evaluacion/metricas" as R19
+}
+
+P01 --> R01
+P01 --> R02
+P02 --> R04
+P02 --> R05
+P03 --> R06
+P04 --> R07
+P05 --> R08
+P05 --> R09
+P05 --> R10
+P05 --> R11
+P05 --> R12
+P06 --> R15
+P06 --> R16
+P07 --> R18
+P08 --> R19
+
+@enduml

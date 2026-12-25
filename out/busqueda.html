@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        Búsqueda - Búsqueda de Trabajos de Grado - UMSA
+    </title>
+
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+
+    <link rel="stylesheet" href="/static/css/estilos.css">
+
+</head>
+<body>
+
+    
+    <header class="cabecera">
+
+        <div class="cabecera-contenido">
+
+            <a class="cabecera-titulo" href="/">
+                Búsqueda de Trabajos de Grado
+                <span class="cabecera-subtitulo">
+                    Comparación: Booleano | TF-IDF | BM25
+                </span>
+            </a>
+
+            
+            <nav class="cabecera-menu">
+
+                
+                <a class="enlace-menu" href="/busqueda">
+                    Buscar
+                </a>
+
+                <a class="enlace-menu" href="/documentos/">
+                    Trabajos
+                </a>
+
+                <a class="enlace-menu" href="/evaluacion/metricas">
+                    Métricas
+                </a>
+
+                <a class="enlace-menu" href="/documentos/importar">
+                    Importar
+                </a>
+
+            </nav>
+
+            <nav class="cabecera-usuario">
+
+                
+                <a class="boton boton-agregar" href="/documentos/nuevo">
+                    + Agregar trabajo
+                </a>
+
+                <span class="usuario-identificador" title="QA Verificacion">Usuario:
+                    <strong>QA Verificacion</strong>
+                </span>
+
+                <a class="enlace-salir" href="/salir">
+                    Salir
+                </a>
+
+            </nav>
+            
+
+        </div>
+
+    </header>
+
+    
+    
+
+        
+
+    
+
+    
+    <main class="contenido">
+
+        
+
+
+<section class="panel panel-consulta">
+
+    <h1 class="titulo-pagina">
+        Búsqueda en el repositorio de trabajos de grado
+    </h1>
+
+    <p class="texto-introduccion">
+        Escriba su criterio de búsqueda. La consulta se ejecutará con los
+        tres métodos y los resultados se mostrarán en columnas separadas
+        para que pueda compararlos.
+    </p>
+
+    <form method="POST" action="/busqueda" class="formulario formulario-consulta">
+
+        <div class="campo-formulario campo-consulta">
+
+            <label for="consulta">
+                Criterio de búsqueda
+            </label>
+
+            <input type="text" id="consulta" name="consulta" maxlength="300" required autofocus
+                placeholder="Ejemplo: sistemas de información geográfica" value="">
+
+            
+            <fieldset class="opciones-operador">
+
+                <legend>Operador del método Booleano</legend>
+
+                <label class="opcion-radio">
+                    <input type="radio" name="operador" value="OR"
+                        checked>
+                    OR <span class="opcion-detalle">(cualquier término)</span>
+                </label>
+
+                <label class="opcion-radio">
+                    <input type="radio" name="operador" value="AND"
+                        >
+                    AND <span class="opcion-detalle">(todos los términos)</span>
+                </label>
+
+            </fieldset>
+
+            <span class="texto-ayuda">
+                En el método Booleano también puede escribir operadores en el
+                cuadro de búsqueda: <code>redes AND neuronales</code>,
+                <code>redes OR neuronales</code>,
+                <code>redes NOT difusas</code>
+                (o <code>y</code>, <code>o</code>, <code>no</code>).
+            </span>
+
+        </div>
+
+        <div class="acciones-formulario">
+
+            <button type="submit" class="boton boton-primario">
+                Buscar con los 3 métodos
+            </button>
+
+        </div>
+
+    </form>
+
+    <p class="texto-repositorio">
+        Documentos disponibles en el repositorio:
+        <strong>390</strong>
+
+        
+            &nbsp;|&nbsp; Puede paginar los resultados y ajustar cuántos
+            desea ver por página.
+        
+    </p>
+
+</section>
+
+
+
+
+
+<section class="panel panel-inicial">
+
+    <p class="texto-introduccion">
+        Ingrese un criterio de búsqueda para comenzar. Los resultados
+        aparecerán en tres columnas, una por cada método de recuperación.
+    </p>
+
+    <p class="texto-ayuda">
+        Podrá evaluar la relevancia de cada trabajo (escala de 1 a 10)
+        y abrir su detalle haciendo clic en el título.
+    </p>
+
+</section>
+
+
+
+
+
+    </main>
+
+    
+    <footer class="pie">
+
+        <p>
+            Prototipo de tesis &mdash;
+            Evaluación comparativa de los métodos Booleano, TF-IDF y BM25.
+        </p>
+
+        <p class="pie-detalle">
+            Carrera de Informática &mdash; Universidad Mayor de San Andrés
+        </p>
+
+    </footer>
+
+    
+    <script src="/static/js/app.js"></script>
+    
+
+</body>
+</html>

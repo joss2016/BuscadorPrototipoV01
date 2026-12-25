@@ -1,0 +1,38 @@
+@startuml 15_actividad_preprocesamiento
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Actividad - Preprocesamiento de texto
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Actividad - Preprocesamiento de texto (idéntico para los tres métodos)
+
+start
+
+:Texto de entrada\n(título, resumen, autor, consulta, ...);
+
+:Normalizar:
+1) descomposición Unicode NFD
+2) eliminar tildes y diéresis
+3) minúsculas
+4) conservar letras, dígitos y guion
+5) colapsar espacios;
+
+:Tokenizar por espacios
+y descartar tokens de 1 carácter;
+
+:Eliminar palabras vacías\n(stopwords: de, la, y, o, no...);
+
+if (¿Es texto de un DOCUMENTO?) then (sí)
+    :Indexar con los términos completos\n(no se reduce);
+    :Construir el texto de búsqueda\ncombinado en orden de prioridad;
+else (no, es CONSULTA)
+    :Reducir cada término\n(stemming simple: -s, -cion, -mente...);
+    :Eliminar duplicados conservando el orden;
+endif
+
+:Entregar la lista de términos\na los motores (Booleano, TF-IDF, BM25);
+
+stop
+
+@enduml

@@ -1,0 +1,181 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "PrototipoBuscador",
+  "elements": [
+    {
+      "id": "actor_usuario",
+      "type": "ellipse",
+      "x": 60, "y": 160, "width": 60, "height": 50,
+      "strokeColor": "#1F4E79", "backgroundColor": "#FFFFFF", "fillStyle": "solid",
+      "strokeWidth": 2, "seed": 1, "groupIds": []
+    },
+    {
+      "id": "usuario_label",
+      "type": "text",
+      "x": 40, "y": 220, "width": 110, "height": 25,
+      "text": "Usuario investigador", "fontSize": 14,
+      "strokeColor": "#1F2933", "seed": 2, "groupIds": []
+    },
+    {
+      "id": "actor_admin",
+      "type": "ellipse",
+      "x": 60, "y": 330, "width": 60, "height": 50,
+      "strokeColor": "#1F4E79", "backgroundColor": "#FFFFFF", "fillStyle": "solid",
+      "strokeWidth": 2, "seed": 3, "groupIds": []
+    },
+    {
+      "id": "admin_label",
+      "type": "text",
+      "x": 50, "y": 390, "width": 90, "height": 25,
+      "text": "Administrador", "fontSize": 14,
+      "strokeColor": "#1F2933", "seed": 4, "groupIds": []
+    },
+    {
+      "id": "limite",
+      "type": "rectangle",
+      "x": 230, "y": 40, "width": 900, "height": 720,
+      "strokeColor": "#1F4E79", "backgroundColor": "#F8FAFD", "fillStyle": "solid",
+      "strokeWidth": 2, "strokeStyle": "dashed", "seed": 5, "groupIds": []
+    },
+    {
+      "id": "uc01", "type": "ellipse",
+      "x": 300, "y": 80, "width": 200, "height": 56,
+      "strokeColor": "#1F4E79", "backgroundColor": "#EAF2FB", "fillStyle": "solid",
+      "strokeWidth": 2, "seed": 6, "groupIds": []
+    },
+    {
+      "id": "uc01_t", "type": "text",
+      "x": 330, "y": 98, "width": 140, "height": 20,
+      "text": "Ingresar al sistema", "fontSize": 14,
+      "strokeColor": "#1F2933", "seed": 7, "groupIds": []
+    },
+    {
+      "id": "uc04", "type": "ellipse",
+      "x": 600, "y": 80, "width": 220, "height": 56,
+      "strokeColor": "#1F4E79", "backgroundColor": "#EAF2FB", "fillStyle": "solid",
+      "strokeWidth": 2, "seed": 8, "groupIds": []
+    },
+    {
+      "id": "uc04_t", "type": "text",
+      "x": 630, "y": 98, "width": 160, "height": 20,
+      "text": "Listar trabajos de grado", "fontSize": 14,
+      "strokeColor": "#1F2933", "seed": 9, "groupIds": []
+    },
+    {
+      "id": "uc07", "type": "ellipse",
+      "x": 600, "y": 170, "width": 220, "height": 56,
+      "strokeColor": "#1F4E79", "backgroundColor": "#EAF2FB", "fillStyle": "solid",
+      "strokeWidth": 2, "seed": 10, "groupIds": []
+    },
+    {
+      "id": "uc07_t", "type": "text",
+      "x": 620, "y": 188, "width": 180, "height": 20,
+      "text": "Agregar trabajo de grado", "fontSize": 14,
+      "strokeColor": "#1F2933", "seed": 11, "groupIds": []
+    },
+    {
+      "id": "uc08", "type": "ellipse",
+      "x": 600, "y": 260, "width": 220, "height": 56,
+      "strokeColor": "#1F4E79", "backgroundColor": "#EAF2FB", "fillStyle": "solid",
+      "strokeWidth": 2, "seed": 12, "groupIds": []
+    },
+    {
+      "id": "uc08_t", "type": "text",
+      "x": 620, "y": 278, "width": 180, "height": 20,
+      "text": "Precargar datos desde PDF", "fontSize": 14,
+      "strokeColor": "#1F2933", "seed": 13, "groupIds": []
+    },
+    {
+      "id": "uc12", "type": "ellipse",
+      "x": 880, "y": 170, "width": 220, "height": 56,
+      "strokeColor": "#1F4E79", "backgroundColor": "#EAF2FB", "fillStyle": "solid",
+      "strokeWidth": 2, "seed": 14, "groupIds": []
+    },
+    {
+      "id": "uc12_t", "type": "text",
+      "x": 900, "y": 188, "width": 180, "height": 20,
+      "text": "Buscar con los tres metodos", "fontSize": 14,
+      "strokeColor": "#1F2933", "seed": 15, "groupIds": []
+    },
+    {
+      "id": "uc18", "type": "ellipse",
+      "x": 880, "y": 350, "width": 220, "height": 56,
+      "strokeColor": "#1F4E79", "backgroundColor": "#EAF2FB", "fillStyle": "solid",
+      "strokeWidth": 2, "seed": 16, "groupIds": []
+    },
+    {
+      "id": "uc18_t", "type": "text",
+      "x": 900, "y": 368, "width": 180, "height": 20,
+      "text": "Evaluar relevancia", "fontSize": 14,
+      "strokeColor": "#1F2933", "seed": 17, "groupIds": []
+    },
+    {
+      "id": "uc19", "type": "ellipse",
+      "x": 880, "y": 450, "width": 220, "height": 56,
+      "strokeColor": "#1F4E79", "backgroundColor": "#EAF2FB", "fillStyle": "solid",
+      "strokeWidth": 2, "seed": 18, "groupIds": []
+    },
+    {
+      "id": "uc19_t", "type": "text",
+      "x": 900, "y": 468, "width": 180, "height": 20,
+      "text": "Ver metricas", "fontSize": 14,
+      "strokeColor": "#1F2933", "seed": 19, "groupIds": []
+    },
+    {
+      "id": "uc23", "type": "ellipse",
+      "x": 600, "y": 390, "width": 220, "height": 56,
+      "strokeColor": "#1F4E79", "backgroundColor": "#EAF2FB", "fillStyle": "solid",
+      "strokeWidth": 2, "seed": 20, "groupIds": []
+    },
+    {
+      "id": "uc23_t", "type": "text",
+      "x": 620, "y": 408, "width": 180, "height": 20,
+      "text": "Detectar trabajo registrado", "fontSize": 14,
+      "strokeColor": "#1F2933", "seed": 21, "groupIds": []
+    },
+    {
+      "id": "flecha1", "type": "arrow",
+      "x": 130, "y": 185, "width": 170, "height": -77,
+      "strokeColor": "#1F4E79", "strokeWidth": 2, "seed": 22, "groupIds": [],
+      "points": [[0, 0], [170, -77]]
+    },
+    {
+      "id": "flecha2", "type": "arrow",
+      "x": 130, "y": 185, "width": 470, "height": -160,
+      "strokeColor": "#1F4E79", "strokeWidth": 2, "seed": 23, "groupIds": [],
+      "points": [[0, 0], [470, -160]]
+    },
+    {
+      "id": "flecha3", "type": "arrow",
+      "x": 130, "y": 190, "width": 470, "height": 10,
+      "strokeColor": "#1F4E79", "strokeWidth": 2, "seed": 24, "groupIds": [],
+      "points": [[0, 0], [470, 10]]
+    },
+    {
+      "id": "flecha4", "type": "arrow",
+      "x": 130, "y": 190, "width": 750, "height": 30,
+      "strokeColor": "#1F4E79", "strokeWidth": 2, "seed": 25, "groupIds": [],
+      "points": [[0, 0], [750, 30]]
+    },
+    {
+      "id": "flecha5", "type": "arrow",
+      "x": 130, "y": 195, "width": 750, "height": 200,
+      "strokeColor": "#1F4E79", "strokeWidth": 2, "seed": 26, "groupIds": [],
+      "points": [[0, 0], [750, 200]]
+    },
+    {
+      "id": "inc1", "type": "arrow",
+      "x": 600, "y": 198, "width": 0, "height": 62,
+      "strokeColor": "#5F6B7A", "strokeWidth": 2, "strokeStyle": "dashed", "seed": 27, "groupIds": [],
+      "points": [[0, 0], [0, 62]]
+    },
+    {
+      "id": "inc2", "type": "arrow",
+      "x": 600, "y": 198, "width": 0, "height": 192,
+      "strokeColor": "#5F6B7A", "strokeWidth": 2, "strokeStyle": "dashed", "seed": 28, "groupIds": [],
+      "points": [[0, 0], [0, 192]]
+    }
+  ],
+  "appState": { "gridSize": 20, "viewBackgroundColor": "#FFFFFF" }
+}

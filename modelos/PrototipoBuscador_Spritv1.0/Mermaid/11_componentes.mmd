@@ -1,0 +1,92 @@
+flowchart TB
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Componentes (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    subgraph Presentacion["Presentación (Flask + Jinja2)"]
+        Vistas["Vistas HTML<br/>(formulario, búsqueda, detalle, métricas)"]
+        Front["Estilos y JavaScript<br/>(estilos.css, app.js)"]
+        CSesion["Controlador de sesión"]
+        CBusqueda["Controlador de búsqueda"]
+        CDocs["Controlador de documentos"]
+        CEval["Controlador de evaluación"]
+    end
+
+    subgraph NegBusqueda["Negocio: búsqueda"]
+        Preproc["Preprocesamiento de texto"]
+        Comp["Comparador de motores"]
+        Bool["Motor Booleano"]
+        Tfidf["Motor TF-IDF"]
+        Bm25["Motor BM25"]
+    end
+
+    subgraph NegDocs["Negocio: documentos"]
+        Repo["Repositorio de documentos"]
+        Dup["Detección de duplicados"]
+        Prec["Precarga del formulario"]
+        Excel["Importación de Excel"]
+        Pdf["Validación y extracción PDF"]
+        Meta["Identificación de metadatos"]
+        Nombres["Normalización de personas"]
+    end
+
+    subgraph NegEval["Negocio: evaluación"]
+        RepoEval["Repositorio de evaluación"]
+        Metricas["Cálculo de métricas"]
+        Estad["Análisis estadístico"]
+        RepoUsr["Repositorio de usuarios"]
+    end
+
+    subgraph Datos["Datos"]
+        DBConn["Conexión a PostgreSQL<br/>(conexion_bd)"]
+        BD[("PostgreSQL<br/>tesis_busquedav01")]
+        Storage["Almacenamiento de PDF<br/>(storage/pdf)"]
+        StorageImp["Almacenamiento temporal<br/>(storage/importaciones)"]
+    end
+
+    Vistas --> Front
+    CSesion --> RepoUsr
+    CBusqueda --> Comp
+    CBusqueda --> RepoEval
+    CBusqueda --> Repo
+    CEval --> RepoEval
+    CEval --> Metricas
+    CEval --> Estad
+    CDocs --> Prec
+    CDocs --> Repo
+    CDocs --> Dup
+    CDocs --> Excel
+    CDocs --> Storage
+    CDocs --> StorageImp
+
+    Comp --> Bool
+    Comp --> Tfidf
+    Comp --> Bm25
+    Comp --> Preproc
+    Bool --> Preproc
+    Tfidf --> Preproc
+    Bm25 --> Preproc
+    Comp --> Repo
+
+    Prec --> Dup
+    Prec --> Pdf
+    Prec --> Meta
+    Prec --> Repo
+    Excel --> Dup
+    Excel --> Repo
+    Excel --> Nombres
+    Meta --> Pdf
+    Meta --> Nombres
+    Dup --> DBConn
+
+    RepoEval --> DBConn
+    Metricas --> RepoEval
+    Estad --> Metricas
+    RepoUsr --> DBConn
+
+    Repo --> DBConn
+    Metricas --> DBConn
+    DBConn --> BD
+    Pdf --> Storage

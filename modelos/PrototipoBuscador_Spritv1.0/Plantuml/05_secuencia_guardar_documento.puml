@@ -1,0 +1,75 @@
+@startuml 05_secuencia_guardar_documento
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Secuencia - Guardar / modificar trabajo de grado
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Secuencia - Guardar o modificar un trabajo de grado
+
+autonumber
+
+actor "Usuario" as Usuario
+participant "Navegador\n(formulario)" as Nav
+participant "Controlador\nde documentos" as Ctl
+participant "Repositorio\nde documentos" as Repo
+participant "Detección\nde duplicados" as Dup
+database "PostgreSQL" as BD
+
+Usuario -> Nav : pulsa "Guardar" o\n"Guardar cambios"
+Nav -> Ctl : POST /documentos/guardar\n(o /documentos/<id>/guardar)
+Ctl -> Ctl : _leer_formulario()\n(incluye ids de persona ocultos)
+
+Ctl -> Repo : guardar_documento(datos, id_documento, origen)
+
+Repo -> Repo : valida título obligatorio,\nestado y año
+
+alt datos inválidos
+    Repo --> Ctl : errores de validación
+    Ctl --> Nav : formulario con errores (400)
+else datos válidos
+    Repo -> Repo : _calcular_campos_derivados(datos)\n(normalizados + texto combinado)
+    Repo -> Dup : calcular_hash_archivo(ruta)
+    Repo -> Dup : calcular_huella_metadatos()
+    Repo -> Dup : extraer_codigo_de_nombre_archivo()
+    Repo -> Dup : calcular_estado_completitud()
+
+    alt id_documento es None (trabajo nuevo)
+        Repo -> BD : verifica duplicado por hash o código
+        BD --> Repo : existente o ninguno
+        alt existe duplicado
+            Repo --> Ctl : error "El trabajo ya existe"
+        else nuevo
+            Repo -> BD : INSERT INTO documentos
+            BD --> Repo : id_documento
+        end
+    else id_documento presente (modificación)
+        Repo -> BD : UPDATE documentos SET ...\nWHERE id_documento = <id>
+        BD --> Repo : fila actualizada
+    end
+
+    Repo -> Repo : _sincronizar_personas(cursor, id, datos)
+    loop por rol: AUTOR, TUTOR, ASESOR, REVISOR
+        Repo -> Repo : busca persona por\nid_persona y nombre registrado
+        alt persona existente
+            Repo -> BD : UPDATE personas SET\nnombre_completo, nombre_normalizado
+        else persona nueva
+            Repo -> BD : INSERT INTO personas
+            BD --> Repo : id_persona
+        end
+        Repo -> BD : INSERT INTO documento_personas\n(id_documento, id_persona, rol, orden)
+    end
+
+    Repo --> Ctl : (id_documento, [])
+    Ctl --> Nav : redirige a la lista de trabajos
+    Nav --> Usuario : mensaje "registrado correctamente"\no "modificado correctamente"
+end
+
+note over Repo, BD
+  Al modificar, la persona relacionada se ACTUALIZA
+  por su id_persona; un cambio de formato del nombre
+  (apellidos primero -> nombres primero) no crea
+  un registro duplicado en personas.
+end note
+
+@enduml

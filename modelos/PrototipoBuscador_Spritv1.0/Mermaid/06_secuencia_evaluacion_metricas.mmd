@@ -1,0 +1,67 @@
+sequenceDiagram
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Secuencia - Evaluación de relevancia y métricas (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    autonumber
+
+    actor U as Usuario
+    participant N as Navegador (resultados)
+    participant C as Controlador de evaluación
+    participant E as Repositorio de evaluación
+    participant M as Cálculo de métricas
+    participant S as Análisis estadístico
+    participant DB as PostgreSQL
+
+    rect rgb(234, 242, 251)
+    Note over U,DB: Guardar un juicio de relevancia
+    U->>N: mueve el control (1 a 10) y pulsa "Guardar"
+    N->>C: POST /evaluacion/relevancia (id_consulta, id_documento, relevancia, método)
+    C->>C: valida relevancia entre 1 y 10
+
+    alt relevancia inválida
+        C-->>N: error 400 (JSON)
+    else válida
+        C->>E: guardar_juicio(id_consulta, id_documento, id_usuario, relevancia)
+        E->>DB: INSERT / UPDATE en juicios_relevancia
+        DB-->>E: ok
+        E-->>C: juicio guardado
+
+        C->>M: calcular_metricas_consulta(id_consulta, umbral=7)
+        M->>DB: lee resultados_busqueda y juicios
+        DB-->>M: conjuntos R y Rel por método
+        M->>M: VP, FP, FN y precisión, recall, F1
+        M->>DB: INSERT/UPDATE en metricas_evaluacion
+        M-->>C: métricas de los tres métodos
+
+        C-->>N: JSON {guardado, relevancia, relevante, evaluados, total, métricas}
+        N-->>U: actualiza el estado del juicio sin recargar la página
+    end
+    end
+
+    rect rgb(240, 246, 252)
+    Note over U,DB: Ver el panel general de métricas
+    U->>N: abre "Métricas"
+    N->>C: GET /evaluacion/metricas
+    C->>M: resumir_por_metodo(id_usuario, umbral)
+    M->>DB: consulta métricas por consulta y método
+    DB-->>M: valores por consulta
+    M-->>C: promedios (media macro) por método
+
+    alt hay al menos 5 consultas evaluadas
+        C->>S: analizar_todo(valores por método)
+        S->>S: prueba_friedman (3 condiciones, medidas repetidas)
+        alt Friedman significativo
+            S->>S: prueba_wilcoxon por pares
+            S->>S: ajuste_holm (3 comparaciones)
+        end
+        S-->>C: estadístico, gl, p-valor y resultados por pares
+    else muestra insuficiente
+        C->>C: mensaje "se necesitan al menos 5 consultas evaluadas"
+    end
+
+    C-->>N: panel con tabla, gráfico SVG y contraste estadístico
+    N-->>U: muestra panel de métricas
+    end

@@ -1,0 +1,22 @@
+flowchart TD
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Actividad - Preprocesamiento de texto (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    Inicio([Inicio]) --> Entrada["Texto de entrada<br/>(título, resumen, autor, consulta)"]
+    Entrada --> Normaliza["Normalizar:<br/>1) descomposición NFD<br/>2) quitar tildes y diéresis<br/>3) minúsculas<br/>4) conservar letras, dígitos y guion<br/>5) colapsar espacios"]
+    Normaliza --> Tokeniza["Tokenizar por espacios<br/>y descartar tokens de 1 carácter"]
+    Tokeniza --> Stopwords["Eliminar palabras vacías<br/>(de, la, y, o, no...)"]
+    Stopwords --> EsDoc{"¿Es texto de un DOCUMENTO?"}
+
+    EsDoc -- sí --> Indexa["Indexar con los términos completos<br/>(no se reduce)"]
+    Indexa --> Combina["Construir el texto de búsqueda combinado<br/>en orden de prioridad"]
+
+    EsDoc -- no --> Reduce["Reducir cada término<br/>(stemming: -s, -cion, -mente...)"]
+    Reduce --> Dedup["Eliminar duplicados<br/>conservando el orden"]
+
+    Combina --> Entrega["Entregar términos a los motores<br/>(Booleano, TF-IDF, BM25)"]
+    Dedup --> Entrega
+    Entrega --> Fin([Fin])

@@ -1,0 +1,430 @@
+{% extends "base.html" %}
+
+{#
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+ARCHIVO: apps/web/templates/evaluacion_panel.html
+VERSIÓN: 1.0
+FECHA: 10/12/2026
+
+DESCRIPCIÓN:
+    Panel de resultados experimental de la tesis.
+
+    Presenta:
+        1. Resumen: consultas evaluadas y promedios por método.
+        2. Gráfico comparativo de barras agrupadas (Precisión, Recall, F1).
+        3. Contraste estadístico: Friedman por métrica y Wilcoxon por
+           pares con ajuste de Holm.
+        4. Texto orientativo de interpretación.
+        5. Tabla detallada de métricas por consulta.
+
+VARIABLES RECIBIDAS:
+    metricas:         filas de metricas_evaluacion.
+    resumen:          promedios por método.
+    analisis:         { metrica: resultado de analizar_metrica() }.
+    interpretaciones: { metrica: texto }.
+    datos_grafico:    valores para el gráfico.
+    metodos:          nombres de los métodos.
+    umbral:           umbral aplicado (o None).
+    total_consultas:  consultas distintas evaluadas.
+
+GRÁFICO:
+    Se genera con SVG puro, sin librerías externas de gráficos. Así el
+    prototipo funciona sin Internet y los valores son visibles también
+    en la exportación a PDF de la tesis.
+===============================================================================
+#}
+
+{% block titulo %}Métricas y estadística - {{ nombre_aplicacion }}{% endblock %}
+
+{% block contenido %}
+
+<div class="encabezado-formulario">
+
+    <h1 class="titulo-pagina">Evaluación comparativa de los métodos</h1>
+
+    <a class="boton boton-secundario" href="{{ url_for('busqueda.pagina_busqueda') }}">
+        Volver a la búsqueda
+    </a>
+
+</div>
+
+{# =====================================================================
+   RESUMEN GENERAL
+   ===================================================================== #}
+<section class="panel">
+
+    <h2 class="subtitulo">Resumen</h2>
+
+    <div class="rejilla-resumen-importacion">
+
+        <div class="tarjeta-resumen">
+            <span class="numero-resumen">{{ total_consultas }}</span>
+            <span class="etiqueta-resumen">Consultas evaluadas</span>
+        </div>
+
+        {% for metodo in metodos %}
+        <div class="tarjeta-resumen">
+            <span class="numero-resumen">
+                {% if resumen[metodo].f1 is not none %}
+                    {{ "%.3f"|format(resumen[metodo].f1) }}
+                {% else %}
+                    &mdash;
+                {% endif %}
+            </span>
+            <span class="etiqueta-resumen">F1 medio &mdash; {{ metodo }}</span>
+        </div>
+        {% endfor %}
+
+    </div>
+
+    <form method="GET" action="{{ url_for('evaluacion.panel_metricas') }}" class="formulario formulario-consulta">
+
+        <div class="campo-formulario campo-operador">
+            <label for="umbral">Umbral de relevancia</label>
+
+            <select id="umbral" name="umbral">
+                <option value="">Todos</option>
+                {% for valor in range(1, 11) %}
+                <option value="{{ valor }}" {% if umbral == valor %}selected{% endif %}>
+                    Relevante si &ge; {{ valor }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="acciones-formulario">
+            <button type="submit" class="boton boton-secundario">
+                Filtrar
+            </button>
+        </div>
+
+    </form>
+
+    <table class="tabla-metricas">
+
+        <thead>
+            <tr>
+                <th>Método</th>
+                <th>Precisión media</th>
+                <th>Recall medio</th>
+                <th>F1 medio</th>
+                <th>Consultas</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for metodo in metodos %}
+            <tr>
+                <td><strong>{{ metodo }}</strong></td>
+
+                <td>
+                    {% if resumen[metodo].precision is not none %}
+                        <span class="valor-metrica">{{ "%.4f"|format(resumen[metodo].precision) }}</span>
+                    {% else %}
+                        <span class="valor-ausente">&mdash;</span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if resumen[metodo].recall is not none %}
+                        <span class="valor-metrica">{{ "%.4f"|format(resumen[metodo].recall) }}</span>
+                    {% else %}
+                        <span class="valor-ausente">&mdash;</span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if resumen[metodo].f1 is not none %}
+                        <span class="valor-metrica">{{ "%.4f"|format(resumen[metodo].f1) }}</span>
+                    {% else %}
+                        <span class="valor-ausente">&mdash;</span>
+                    {% endif %}
+                </td>
+
+                <td>{{ resumen[metodo].consultas }}</td>
+            </tr>
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</section>
+
+{# =====================================================================
+   GRÁFICO COMPARATIVO (SVG)
+   ===================================================================== #}
+{% if total_consultas %}
+
+<section class="panel">
+
+    <h2 class="subtitulo">Comparación de promedios</h2>
+
+    <svg
+        viewBox="0 0 640 360"
+        class="grafico-comparativo"
+        role="img"
+        aria-label="Gráfico comparativo de precisión, recall y F1 por método"
+    >
+
+        {# --- Ejes y rejilla ------------------------------------------- #}
+        <line x1="70" y1="40" x2="70" y2="310" stroke="#9aa5b1" stroke-width="1.5"/>
+        <line x1="70" y1="310" x2="620" y2="310" stroke="#9aa5b1" stroke-width="1.5"/>
+
+        {% for nivel in [0, 0.25, 0.5, 0.75, 1.0] %}
+            {% set y = 310 - (nivel * 270) %}
+            <line x1="70" y1="{{ y }}" x2="620" y2="{{ y }}"
+                  stroke="#e6e9ed" stroke-width="1"/>
+            <text x="60" y="{{ y + 4 }}" text-anchor="end"
+                  font-size="11" fill="#5f6b7a">{{ "%.2f"|format(nivel) }}</text>
+        {% endfor %}
+
+        {# --- Series: una por métrica, tres barras por grupo ---------- #}
+        {% set series = [
+            ('precision', 'Precisión', '#1f4e79'),
+            ('recall', 'Recall', '#0f766e'),
+            ('f1', 'F1', '#b45309')
+        ] %}
+
+        {% set ancho_grupo = 550 / 3 %}
+        {% set ancho_barra = 34 %}
+
+        {% for indice_metodo in range(metodos|length) %}
+
+            {% set centro_grupo = 70 + ancho_grupo * (indice_metodo + 0.5) %}
+            {% set inicio_grupo = centro_grupo - (ancho_barra * 3 + 12) / 2 %}
+
+            {% for indice_serie in range(series|length) %}
+
+                {% set clave, etiqueta, color = series[indice_serie] %}
+
+                {% set valor = datos_grafico[clave][indice_metodo] %}
+                {% set altura = valor * 270 %}
+                {% set x = inicio_grupo + indice_serie * (ancho_barra + 6) %}
+
+                <rect
+                    x="{{ x }}"
+                    y="{{ 310 - altura }}"
+                    width="{{ ancho_barra }}"
+                    height="{{ altura }}"
+                    fill="{{ color }}"
+                    rx="2"
+                >
+                    <title>{{ metodos[indice_metodo] }} - {{ etiqueta }}: {{ "%.4f"|format(valor) }}</title>
+                </rect>
+
+                <text x="{{ x + ancho_barra / 2 }}" y="{{ 310 - altura - 5 }}"
+                      text-anchor="middle" font-size="9" fill="#1f2933">
+                    {{ "%.2f"|format(valor) }}
+                </text>
+
+            {% endfor %}
+
+            <text x="{{ centro_grupo }}" y="330" text-anchor="middle"
+                  font-size="12" fill="#1f2933">{{ metodos[indice_metodo] }}</text>
+
+        {% endfor %}
+
+        {# --- Leyenda ------------------------------------------------- #}
+        {% for indice_serie in range(series|length) %}
+            {% set clave, etiqueta, color = series[indice_serie] %}
+            {% set x_leyenda = 380 + indice_serie * 80 %}
+            <rect x="{{ x_leyenda }}" y="20" width="12" height="12" fill="{{ color }}" rx="2"/>
+            <text x="{{ x_leyenda + 17 }}" y="30" font-size="11" fill="#1f2933">{{ etiqueta }}</text>
+        {% endfor %}
+
+    </svg>
+
+</section>
+
+{% endif %}
+
+{# =====================================================================
+   CONTRASTE ESTADÍSTICO
+   ===================================================================== #}
+<section class="panel">
+
+    <h2 class="subtitulo">Contraste de la hipótesis</h2>
+
+    <p class="texto-introduccion">
+        Hipótesis: <em>«El método BM25 presenta una efectividad superior
+        en comparación con Booleano y TF-IDF»</em>.
+    </p>
+
+    <p class="texto-ayuda">
+        Unidad de análisis: la consulta. Se aplica la prueba de Friedman
+        (no paramétrica, medidas repetidas) y, cuando resulta
+        significativa, Wilcoxon por pares con corrección de Holm.
+        Nivel de significación: &alpha; = 0.05.
+    </p>
+
+    {% for metrica, etiqueta in [('precision', 'Precisión'), ('recall', 'Recall'), ('f1', 'F1')] %}
+
+        {% set resultado = analisis[metrica] %}
+        {% set friedman = resultado.friedman %}
+
+        <h3 class="subtitulo-seccion">{{ etiqueta }}</h3>
+
+        {% if not friedman.calculable %}
+
+            <div class="mensaje mensaje-informacion">
+                {{ friedman.motivo }}
+            </div>
+
+        {% else %}
+
+            <table class="tabla-metricas">
+                <thead>
+                    <tr>
+                        <th>Prueba</th>
+                        <th>Estadístico</th>
+                        <th>gl / n</th>
+                        <th>p-valor</th>
+                        <th>Resultado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Friedman</strong></td>
+                        <td>{{ "%.4f"|format(friedman.estadistico) }}</td>
+                        <td>{{ friedman.gl }} / {{ friedman.n }}</td>
+                        <td>{{ "%.6f"|format(friedman.p_valor) }}</td>
+                        <td>
+                            {% if friedman.significativo %}
+                                <span class="insignia insignia-procesado">Diferencia significativa</span>
+                            {% else %}
+                                <span class="insignia insignia-error">Sin diferencia significativa</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            {% if resultado.wilcoxon %}
+
+            <table class="tabla-metricas">
+                <thead>
+                    <tr>
+                        <th>Comparación (Wilcoxon)</th>
+                        <th>n</th>
+                        <th>Diferencia media</th>
+                        <th>p-valor</th>
+                        <th>p ajustado (Holm)</th>
+                        <th>Resultado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for comparacion in resultado.wilcoxon %}
+                    <tr>
+                        <td>{{ comparacion.metodo_a }} vs {{ comparacion.metodo_b }}</td>
+                        <td>{{ comparacion.n }}</td>
+                        <td>
+                            {% if comparacion.calculable %}
+                                {{ "%.4f"|format(comparacion.diferencia_media) }}
+                            {% else %}
+                                &mdash;
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if comparacion.calculable %}
+                                {{ "%.6f"|format(comparacion.p_valor) }}
+                            {% else %}
+                                &mdash;
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if comparacion.p_valor_ajustado is defined %}
+                                {{ "%.6f"|format(comparacion.p_valor_ajustado) }}
+                            {% else %}
+                                &mdash;
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if comparacion.significativo_ajustado %}
+                                <span class="insignia insignia-procesado">Significativa</span>
+                            {% elif comparacion.calculable %}
+                                <span class="insignia insignia-error">No significativa</span>
+                            {% else %}
+                                &mdash;
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% endif %}
+
+            <div class="interpretacion-prueba">
+                {{ interpretaciones[metrica] }}
+            </div>
+
+        {% endif %}
+
+    {% endfor %}
+
+    <p class="texto-ayuda">
+        El texto anterior es orientativo. La conclusión definitiva sobre
+        la hipótesis corresponde al investigador y debe redactarse junto
+        con el tamaño del efecto y el contexto del repositorio.
+    </p>
+
+</section>
+
+{# =====================================================================
+   DETALLE POR CONSULTA
+   ===================================================================== #}
+{% if metricas %}
+
+<section class="panel">
+
+    <h2 class="subtitulo">Detalle por consulta</h2>
+
+    <table class="tabla-listado">
+        <thead>
+            <tr>
+                <th>Consulta</th>
+                <th>Método</th>
+                <th>P</th>
+                <th>R</th>
+                <th>F1</th>
+                <th>Umbral</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for fila in metricas %}
+            <tr>
+                <td>
+                    <a href="{{ url_for('evaluacion.metricas_consulta', id_consulta=fila.id_consulta) }}"
+                       target="_blank" rel="noopener noreferrer">
+                        Consulta #{{ fila.id_consulta }}
+                    </a>
+                </td>
+                <td>{{ fila.metodo }}</td>
+                <td>{{ "%.3f"|format(fila.precision) if fila.precision is not none else "—" }}</td>
+                <td>{{ "%.3f"|format(fila.recall) if fila.recall is not none else "—" }}</td>
+                <td>{{ "%.3f"|format(fila.f1) if fila.f1 is not none else "—" }}</td>
+                <td>{{ fila.umbral }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</section>
+
+{% else %}
+
+<section class="panel">
+
+    <p class="texto-introduccion">
+        Todavía no hay consultas evaluadas. Realice búsquedas, evalúe la
+        relevancia de los resultados y vuelva a este panel.
+    </p>
+
+</section>
+
+{% endif %}
+
+{% endblock %}

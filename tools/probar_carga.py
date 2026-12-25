@@ -27,12 +27,54 @@ from apps.web.app import crear_aplicacion
 
 RUTA_PDF = RUTA_PROYECTO / "storage" / "pdfs_de_prueba" / "prueba_tesis_pregrado.pdf"
 
+# Texto de la consulta que ejecuta esta prueba. Se usa un texto propio
+# para poder eliminar solo esa consulta al limpiar, sin tocar las
+# consultas reales del investigador.
+CONSULTA_DE_PRUEBA = "QA_recuperacion informacion prueba"
+
 
 def limpiar():
-    """Elimina los datos generados por la prueba."""
+    """Elimina los datos generados por la prueba.
+
+    IMPORTANTE:
+        Se eliminan primero los resultados de búsqueda y los juicios que
+        apunten a los documentos de prueba. Sin ese paso, la clave
+        foránea de resultados_busqueda (ON DELETE RESTRICT) impide
+        borrar el documento, que es justamente la protección que exige
+        la tesis.
+    """
 
     with conexion_bd() as conexion:
         with conexion.cursor() as cursor:
+
+            # ------------------------------------------------------------------
+            # ORDEN IMPORTANTE:
+            #
+            #   1. Consultas de prueba (arrastran resultados, juicios y
+            #      métricas por CASCADE).
+            #   2. Documentos.
+            #
+            # Si se intentara borrar el documento antes que la consulta que
+            # lo referencia, PostgreSQL rechazaría la operación por la clave
+            # foránea fk_resultados_documentos (ON DELETE RESTRICT). Esa
+            # restricción es intencional: protege la evidencia experimental.
+            # ------------------------------------------------------------------
+
+            cursor.execute(
+                "SELECT id_usuario FROM usuarios WHERE nombre_visible LIKE 'QA %'"
+            )
+            usuarios = [fila[0] for fila in cursor.fetchall()]
+
+            for id_usuario in usuarios:
+
+                cursor.execute(
+                    """
+                    DELETE FROM consultas
+                    WHERE id_usuario = %s
+                      AND texto_consulta_original = %s
+                    """,
+                    (id_usuario, CONSULTA_DE_PRUEBA),
+                )
 
             cursor.execute(
                 """
@@ -41,6 +83,26 @@ def limpiar():
                 """
             )
             documentos = [fila[0] for fila in cursor.fetchall()]
+
+            # ------------------------------------------------------------------
+            # Antes de borrar un documento hay que eliminar TODA referencia
+            # que pueda existir hacia él: resultados de búsqueda y juicios,
+            # de cualquier consulta (incluidas las de ejecuciones anteriores
+            # que se interrumpieron). Sin este paso, la clave foránea
+            # fk_resultados_documentos (ON DELETE RESTRICT) rechaza el borrado.
+            # ------------------------------------------------------------------
+
+            if documentos:
+
+                cursor.execute(
+                    "DELETE FROM juicios_relevancia WHERE id_documento = ANY(%s)",
+                    (documentos,),
+                )
+
+                cursor.execute(
+                    "DELETE FROM resultados_busqueda WHERE id_documento = ANY(%s)",
+                    (documentos,),
+                )
 
             for id_documento in documentos:
 
@@ -53,12 +115,20 @@ def limpiar():
                     (id_documento,),
                 )
 
-            cursor.execute(
-                "SELECT id_usuario FROM usuarios WHERE nombre_visible LIKE 'QA %'"
-            )
-            usuarios = [fila[0] for fila in cursor.fetchall()]
-
             for id_usuario in usuarios:
+
+                # ORDEN OBLIGATORIO:
+                #   consultas -> usuarios.
+                #
+                # El prototipo ahora registra consultas con el usuario
+                # (fk_consultas_usuarios). Si se intenta borrar el usuario
+                # sin borrar antes sus consultas, PostgreSQL rechaza la
+                # operación.
+                cursor.execute(
+                    "DELETE FROM consultas WHERE id_usuario = %s",
+                    (id_usuario,),
+                )
+
                 cursor.execute(
                     "DELETE FROM sesiones_usuario WHERE id_usuario = %s",
                     (id_usuario,),
@@ -275,7 +345,7 @@ print("\n8. Documento en el listado: OK")
 # ---------------------------------------------------------------------------
 html = cliente.post(
     "/busqueda",
-    data={"consulta": "recuperacion de informacion", "operador": "OR"},
+    data={"consulta": CONSULTA_DE_PRUEBA, "operador": "OR"},
 ).get_data(as_text=True)
 
 assert "Método Booleano" in html
@@ -339,7 +409,50 @@ print("11. Página de detalle: OK")
 
 # ---------------------------------------------------------------------------
 # 12. Eliminación.
+#
+# IMPORTANTE:
+#   En el paso 9 se ejecutó una búsqueda que registró resultados de los
+#   tres métodos para este documento. La clave foránea
+#   fk_resultados_documentos (ON DELETE RESTRICT) impide eliminar un
+#   documento que ya tiene evidencia experimental, y eso es correcto
+#   para la tesis.
+#
+#   Por eso, primero se comprueba esa protección y después se elimina la
+#   consulta de prueba; solo entonces se puede borrar el documento.
 # ---------------------------------------------------------------------------
+
+# 12a. La eliminación DEBE rechazarse mientras haya resultados.
+respuesta = cliente.post(f"/documentos/{id_documento}/eliminar")
+assert respuesta.status_code == 302
+
+with conexion_bd() as conexion:
+    with conexion.cursor() as cursor:
+
+        cursor.execute(
+            "SELECT COUNT(*) FROM documentos WHERE id_documento = %s",
+            (id_documento,),
+        )
+
+        assert cursor.fetchone()[0] == 1, (
+            "La protección de evidencia experimental falló: el documento "
+            "se eliminó aunque tenía resultados de búsqueda."
+        )
+
+print("12a. Protección de evidencia experimental: OK")
+
+# 12b. Se elimina la consulta de prueba (arrastra sus resultados).
+with conexion_bd() as conexion:
+    with conexion.cursor() as cursor:
+
+        cursor.execute(
+            """
+            DELETE FROM consultas
+            WHERE texto_consulta_original = %s
+            """,
+            (CONSULTA_DE_PRUEBA,),
+        )
+
+# 12c. Ahora sí debe poderse eliminar el documento.
 respuesta = cliente.post(f"/documentos/{id_documento}/eliminar")
 assert respuesta.status_code == 302
 
@@ -352,7 +465,7 @@ with conexion_bd() as conexion:
         )
         assert cursor.fetchone()[0] == 0
 
-print("12. Eliminación: OK")
+print("12b. Eliminación tras quitar la consulta: OK")
 
 # ---------------------------------------------------------------------------
 # 13. Validación: título obligatorio.

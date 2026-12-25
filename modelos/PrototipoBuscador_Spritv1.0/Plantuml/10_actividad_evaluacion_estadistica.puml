@@ -1,0 +1,68 @@
+@startuml 10_actividad_evaluacion_estadistica
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Actividad - Evaluación y contraste estadístico
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Actividad - Evaluación de relevancia, métricas y estadística
+
+start
+
+:Usuario ejecuta una consulta\n(se registra la consulta y los resultados\nde los tres métodos);
+:Usuario evalúa cada documento\ncon un valor de 1 a 10;
+
+:Guardar el juicio por\n(consulta, documento, usuario)\nindependiente del método;
+
+:Umbral de relevancia (por defecto >= 7);
+
+:Construir conjuntos por método:
+R = recuperados
+Rel = documentos relevantes;
+:Calcular VP, FP, FN:
+VP = R ∩ Rel
+FP = R - Rel
+FN = Rel - R;
+
+:Calcular métricas:
+Precisión = VP / (VP + FP)
+Recall    = VP / (VP + FN)
+F1        = 2·P·R / (P + R);
+
+if (¿Métricas calculables?) then (no)
+    if (¿Sin relevantes conocidos?) then (sí)
+        :Precisión = 0;\nRecall y F1 = "no calculable";
+    else (no)
+        :Precisión = 0\n(sin recuperados);
+    endif
+else (sí)
+    :Guardar métricas de la consulta
+    en metricas_evaluacion;
+endif
+
+:Calcular promedios por método\n(media macro: una por consulta);
+
+if (¿Hay al menos 5 consultas evaluadas?) then (no)
+    :Indicar muestra insuficiente\n(no ejecutar Wilcoxon);
+    stop
+else (sí)
+    :Ejecutar prueba de Friedman\n(3 métodos, medidas repetidas);
+    :Registrar estadísticoχ², gl, n y p-valor;
+
+    if (¿Friedman significativo (p < 0.05)?) then (no)
+        :Indicar que no hay diferencia\nsignificativa entre métodos;
+    else (sí)
+        :Ejecutar Wilcoxon por pares:
+        BM25 vs TF-IDF
+        BM25 vs Booleano
+        TF-IDF vs Booleano;
+        :Aplicar ajuste de Holm-Bonferroni;
+        :Interpretar resultados\n(orden observado y significancia);
+    endif
+endif
+
+:Mostrar panel con tabla,\ngráfico y contraste;
+
+stop
+
+@enduml

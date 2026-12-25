@@ -1,0 +1,60 @@
+sequenceDiagram
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Secuencia - Precarga desde PDF y trabajo existente (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    autonumber
+
+    actor U as Usuario
+    participant N as Navegador (formulario)
+    participant C as Controlador de documentos
+    participant P as Precarga del formulario
+    participant D as Detección de duplicados
+    participant X as Validación y extracción PDF
+    participant M as Identificación de metadatos
+    participant R as Repositorio de documentos
+    participant DB as PostgreSQL
+
+    U->>N: selecciona el archivo PDF y pulsa "Cargar PDF y extraer datos"
+    N->>C: POST /documentos/precargar (archivo_pdf)
+    C->>C: guarda el PDF en storage/pdf/ con prefijo único
+
+    C->>P: precargar_desde_pdf(ruta_pdf, nombre_original)
+    P->>D: extraer_codigo_de_nombre_archivo()
+    P->>D: calcular_hash_archivo()
+    P->>P: obtiene título de portada para la huella
+    P->>D: buscar_duplicado(hash, código, huella)
+    D->>DB: busca por hash, código o huella
+    DB-->>D: documento existente o ninguno
+    D-->>P: resultado (tipo, bloqueante, documento)
+
+    P->>X: validar_pdf(ruta)
+    X-->>P: estado y observaciones
+
+    alt PDF no válido o sin texto extraíble
+        P-->>C: datos del registro existente (o vacío) + errores
+        C-->>N: formulario con mensajes de error (400)
+    else PDF válido
+        P->>X: extraer_texto_pdf(ruta)
+        X-->>P: páginas con texto
+        P->>M: identificar_metadatos(ruta, extracción)
+        M-->>P: título, autor, tutor, año, resumen, etc.
+        P->>P: resultado_a_formulario(resultado)
+
+        alt el trabajo YA existe
+            P->>P: normalizar_datos_duplicados(documento)
+            P->>P: previos = valores registrados por campo
+            P->>R: fusionar_datos(registrados, pdf)
+            R-->>P: datos con el PDF completando los vacíos
+        else trabajo nuevo
+            P->>P: datos = datos extraídos del PDF
+        end
+
+        P-->>C: datos, errores, advertencias, duplicado, previos
+    end
+
+    C-->>N: formulario precargado
+    N-->>U: muestra UN único mensaje de carga automática
+    U->>U: revisa, corrige y guarda (POST /documentos/guardar o /modificar)

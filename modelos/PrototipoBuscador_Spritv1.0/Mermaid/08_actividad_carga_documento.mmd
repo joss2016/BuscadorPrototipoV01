@@ -1,0 +1,64 @@
+flowchart TD
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Actividad - Carga y modificación de un trabajo (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    Inicio([Inicio]) --> Abre["Usuario abre 'Agregar trabajo'"]
+    Abre --> TienePDF{"¿Selecciona un archivo PDF?"}
+
+    TienePDF -- sí --> Guarda["Guardar el PDF en storage/pdf/"]
+    Guarda --> Codigo["Extraer código de biblioteca del nombre<br/>(sin prefijo uuid_)"]
+    Codigo --> Hash["Calcular hash SHA-256 y huella de metadatos"]
+    Hash --> Busca["Buscar trabajo registrado por:<br/>1) hash  2) código  3) huella"]
+    Busca --> Existe{"¿Trabajo ya registrado?"}
+
+    Existe -- sí --> Registrados["Cargar datos registrados del documento"]
+    Registrados --> Extrae1["Validar y extraer texto del PDF"]
+    Extrae1 --> Legible1{"¿PDF legible?"}
+
+    Legible1 -- sí --> Metadatos1["Identificar metadatos del PDF"]
+    Metadatos1 --> Previos["Registrar valores previos por campo<br/>(se muestran bajo cada etiqueta)"]
+    Previos --> Fusiona["Fusionar: el PDF completa campos vacíos"]
+    Fusiona --> FormEdicion["Cargar en el formulario lo extraído del PDF<br/>(modo edición del documento existente)"]
+    Legible1 -- no --> Errores1["Mostrar errores de lectura<br/>conservar datos registrados"]
+
+    Existe -- no --> Extrae2["Validar y extraer texto del PDF"]
+    Extrae2 --> Legible2{"¿PDF legible?"}
+    Legible2 -- sí --> Metadatos2["Identificar metadatos del PDF"]
+    Metadatos2 --> FormNuevo["Cargar el formulario con los datos extraídos"]
+    Legible2 -- no --> Errores2["Mostrar errores de lectura<br/>vaciar formulario"]
+
+    TienePDF -- no --> FormVacio["Formulario vacío<br/>(o datos registrados si se edita)"]
+
+    FormEdicion --> Revisa
+    Errores1 --> Revisa
+    FormNuevo --> Revisa
+    Errores2 --> Revisa
+    FormVacio --> Revisa
+
+    Revisa["Usuario revisa, corrige y completa<br/>los campos del formulario"]
+    Revisa --> Guardar["Usuario pulsa 'Guardar' o 'Guardar cambios'"]
+    Guardar --> Lee["Leer campos del formulario<br/>(incluye identidad de personas)"]
+    Lee --> Valida["Validar título, estado y año"]
+    Valida --> Valido{"¿Datos válidos?"}
+
+    Valido -- no --> MuestraError["Mostrar errores"] --> Fin([Fin])
+
+    Valido -- sí --> Calcula["Calcular campos normalizados y<br/>texto de búsqueda combinado"]
+    Calcula --> Completitud["Calcular estado de completitud<br/>(COMPLETO / EN_REVISION / INCOMPLETO)"]
+    Completitud --> EsNuevo{"¿Documento nuevo?"}
+
+    EsNuevo -- sí --> Dup{"¿Duplicado por hash o código?"}
+    Dup -- sí --> Rechaza["Rechazar: 'ya existe'"] --> Fin
+    Dup -- no --> Inserta["Insertar documento"]
+    EsNuevo -- no --> Actualiza["Actualizar el documento existente"]
+
+    Inserta --> Personas
+    Actualiza --> Personas
+
+    Personas["Sincronizar personas por rol:<br/>buscar por id_persona / nombre registrado<br/>→ actualizar si existe, crear si no"]
+    Personas --> Relaciones["Guardar relaciones documento_personas"]
+    Relaciones --> Redirige["Redirigir al listado con confirmación"]
+    Redirige --> Fin

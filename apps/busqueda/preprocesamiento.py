@@ -75,6 +75,21 @@ PALABRAS_VACIAS = frozenset({
     "tiene", "tu", "un", "una", "unas", "uno", "unos", "y", "ya", "yo",
     "asi", "cada", "todo", "toda", "todos", "todas", "sera", "seran",
     "puede", "pueden", "debe", "deben", "sino", "solo", "aqui", "all",
+
+    # ------------------------------------------------------------------
+    # OPERADORES LÓGICOS EN INGLÉS.
+    #
+    # El motor Booleano acepta AND, OR y NOT como operadores (además de
+    # las palabras españolas Y, O y NO). Si esas palabras no figuraran
+    # aquí, TF-IDF y BM25 las tratarían como TÉRMINOS DE BÚSQUEDA y la
+    # consulta "redes and neuronales" buscaría el término literal
+    # "and", contaminando el resultado.
+    #
+    # Al incluirlas como palabras vacías, los tres métodos ven la misma
+    # lista de términos: ["redes", "neuronales"]. La única diferencia es
+    # que el Booleano las intercepta antes como operadores.
+    # ------------------------------------------------------------------
+    "and", "or", "not",
 })
 
 

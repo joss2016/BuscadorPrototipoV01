@@ -1,0 +1,121 @@
+@startuml 11_componentes
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Componentes (PrototipoBuscador - Sprint v1.0)
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Diagrama de componentes - Prototipo de búsqueda de trabajos de grado
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam component {
+    BackgroundColor #F8FAFD
+    BorderColor #1F4E79
+}
+
+package "Presentación (Flask + Jinja2)" {
+    [Vistas HTML\n(documento_formulario,\nbusqueda, detalle, métricas)] as Vistas
+    [Estilos y JavaScript\n(estilos.css, app.js)] as Front
+
+    [Controlador de sesión] as CSesion
+    [Controlador de búsqueda] as CBusqueda
+    [Controlador de documentos] as CDocs
+    [Controlador de evaluación] as CEval
+}
+
+package "Negocio: búsqueda" {
+    [Preprocesamiento\nde texto] as Preproc
+    [Comparador\nde motores] as Comp
+    [Motor Booleano] as Bool
+    [Motor TF-IDF] as Tfidf
+    [Motor BM25] as Bm25
+}
+
+package "Negocio: documentos" {
+    [Repositorio\nde documentos] as Repo
+    [Detección\nde duplicados] as Dup
+    [Precarga\ndel formulario] as Prec
+    [Importación\nde Excel] as Excel
+    [Validación y\nextracción PDF] as Pdf
+    [Identificación\nde metadatos] as Meta
+    [Normalización\nde personas] as Nombres
+}
+
+package "Negocio: evaluación" {
+    [Repositorio\nde evaluación] as RepoEval
+    [Cálculo de\nmétricas] as Metricas
+    [Análisis\nestadístico] as Estad
+    [Repositorio\nde usuarios] as RepoUsr
+}
+
+package "Datos" {
+    [Conexión a PostgreSQL\n(conexion_bd)] as DBConn
+    database "PostgreSQL\ntesis_busquedav01" as BD
+    [Almacenamiento de PDF\n(storage/pdf)] as Storage
+    [Almacenamiento temporal\n(storage/importaciones)] as StorageImp
+}
+
+' Dependencias de presentación.
+Vistas --> Front : recursos estáticos
+CSesion --> RepoUsr
+CBusqueda --> Comp
+CBusqueda --> RepoEval
+CBusqueda --> Repo
+CEval --> RepoEval
+CEval --> Metricas
+CEval --> Estad
+CDocs --> Prec
+CDocs --> Repo
+CDocs --> Dup
+CDocs --> Excel
+CDocs --> Storage
+CDocs --> StorageImp
+
+' Dependencias de búsqueda.
+Comp --> Bool
+Comp --> Tfidf
+Comp --> Bm25
+Comp --> Preproc
+Bool --> Preproc
+Tfidf --> Preproc
+Bm25 --> Preproc
+Comp --> Repo : obtiene documentos
+
+' Dependencias de documentos.
+Prec --> Dup
+Prec --> Pdf
+Prec --> Meta
+Prec --> Repo
+Excel --> Dup
+Excel --> Repo
+Excel --> Nombres
+Meta --> Pdf
+Meta --> Nombres
+Dup --> DBConn
+
+' Dependencias de evaluación y usuarios.
+RepoEval --> DBConn
+Metricas --> RepoEval
+Estad --> Metricas
+RepoUsr --> DBConn
+
+' Acceso a datos.
+Repo --> DBConn
+RepoEval --> DBConn
+Metricas --> DBConn
+DBConn --> BD
+Pdf --> Storage
+
+note right of BD
+  Tablas principales:
+  documentos, personas,
+  documento_personas,
+  consultas, resultados_busqueda,
+  juicios_relevancia,
+  metricas_evaluacion,
+  usuarios, sesiones_usuario,
+  importaciones_excel.
+end note
+
+@enduml

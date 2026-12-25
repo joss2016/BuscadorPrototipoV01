@@ -61,17 +61,25 @@ DESCRIPCIÓN:
                     Trabajos
                 </a>
 
-                {# Acción principal: registrar un trabajo de grado. #}
-                <a class="boton boton-agregar" href="{{ url_for('documentos.nuevo') }}">
-                    + Agregar trabajo
+                <a class="enlace-menu" href="{{ url_for('evaluacion.panel_metricas') }}">
+                    Métricas
+                </a>
+
+                <a class="enlace-menu" href="{{ url_for('documentos.formulario_importar') }}">
+                    Importar
                 </a>
 
             </nav>
 
             <nav class="cabecera-usuario">
 
-                <span class="usuario-identificador">
-                    {{- 'Usuario anónimo' if usuario_actual.tipo_usuario == 'ANONIMO' else 'Usuario' }}:
+                {# Acción principal: registrar un trabajo de grado. #}
+                <a class="boton boton-agregar" href="{{ url_for('documentos.nuevo') }}">
+                    + Agregar trabajo
+                </a>
+
+                <span class="usuario-identificador" title="{{ usuario_actual.nombre_visible }}">
+                    {{- 'Anónimo' if usuario_actual.tipo_usuario == 'ANONIMO' else 'Usuario' }}:
                     <strong>{{ usuario_actual.nombre_visible }}</strong>
                 </span>
 

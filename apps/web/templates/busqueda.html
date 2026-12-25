@@ -72,24 +72,48 @@ FORMULARIO DE CONSULTA
             <input type="text" id="consulta" name="consulta" maxlength="300" required autofocus
                 placeholder="Ejemplo: sistemas de información geográfica" value="{{ consulta }}">
 
+            {# -------------------------------------------------------------
+            OPERADOR DEL MÉTODO BOOLEANO.
+
+            Se muestra como botones de opción en una línea, debajo del
+            cuadro de búsqueda, para ocupar mucho menos espacio que el
+            selector desplegable y estar siempre a la vista.
+
+            Afecta SOLO a la columna Booleano: TF-IDF y BM25 siempre
+            consideran todos los términos.
+
+            Si no hay resultados con el operador elegido, el motor prueba
+            el otro y muestra esos resultados (sin repetir documentos).
+            ------------------------------------------------------------- #}
+            <fieldset class="opciones-operador">
+
+                <legend>Operador del método Booleano</legend>
+
+                <label class="opcion-radio">
+                    <input type="radio" name="operador" value="OR"
+                        {% if not operador or operador == 'OR' %}checked{% endif %}>
+                    OR <span class="opcion-detalle">(cualquier término)</span>
+                </label>
+
+                <label class="opcion-radio">
+                    <input type="radio" name="operador" value="AND"
+                        {% if operador == 'AND' %}checked{% endif %}>
+                    AND <span class="opcion-detalle">(todos los términos)</span>
+                </label>
+
+            </fieldset>
+
+            <span class="texto-ayuda">
+                En el método Booleano también puede escribir operadores en el
+                cuadro de búsqueda: <code>redes AND neuronales</code>,
+                <code>redes OR neuronales</code>,
+                <code>redes NOT difusas</code>
+                (o <code>y</code>, <code>o</code>, <code>no</code>).
+            </span>
+
         </div>
 
         <div class="acciones-formulario">
-
-            <div class="campo-operador">
-                <label for="operador">Operador booleano por defecto</label>
-
-                <select id="operador" name="operador">
-                    <option value="OR"
-                        {% if not operador or operador == 'OR' %}selected{% endif %}>
-                        OR (cualquier término)
-                    </option>
-                    <option value="AND"
-                        {% if operador == 'AND' %}selected{% endif %}>
-                        AND (todos los términos)
-                    </option>
-                </select>
-            </div>
 
             <button type="submit" class="boton boton-primario">
                 Buscar con los 3 métodos
@@ -104,7 +128,8 @@ FORMULARIO DE CONSULTA
         <strong>{{ total_documentos }}</strong>
 
         {% if total_documentos %}
-            &nbsp;|&nbsp; Cada método devuelve hasta 10 resultados.
+            &nbsp;|&nbsp; Puede paginar los resultados y ajustar cuántos
+            desea ver por página.
         {% endif %}
     </p>
 
@@ -140,6 +165,14 @@ RESULTADOS EN TRES COLUMNAS
         construcción del índice: {{ "%.4f"|format(ejecucion.tiempos.indexacion) }} s.
     </p>
 
+    <p class="resumen-totales">
+        Total de coincidencias:
+        Booleano <strong>{{ totales_por_metodo["BOOLEANO"] }}</strong> &middot;
+        TF-IDF <strong>{{ totales_por_metodo["TFIDF"] }}</strong> &middot;
+        BM25 <strong>{{ totales_por_metodo["BM25"] }}</strong>.
+        Cada columna muestra los resultados de esta página.
+    </p>
+
     {% endif %}
 
     <div class="columnas-resultados">
@@ -152,11 +185,12 @@ RESULTADOS EN TRES COLUMNAS
             <h3 class="titulo-columna">
                 Método Booleano
                 <span class="contador-columna">
-                    {{ resultados["BOOLEANO"]|length }} resultado{{ "" if resultados["BOOLEANO"]|length == 1 else "s" }}
+                    {{ totales_por_metodo["BOOLEANO"] }} coincidencia{{ "" if totales_por_metodo["BOOLEANO"] == 1 else "s" }}
                 </span>
             </h3>
 
             {% set lista = resultados["BOOLEANO"] %}
+            {% set metodo_actual = "BOOLEANO" %}
 
             {% if lista %}
 
@@ -182,11 +216,12 @@ RESULTADOS EN TRES COLUMNAS
             <h3 class="titulo-columna">
                 Método TF-IDF
                 <span class="contador-columna">
-                    {{ resultados["TFIDF"]|length }} resultado{{ "" if resultados["TFIDF"]|length == 1 else "s" }}
+                    {{ totales_por_metodo["TFIDF"] }} coincidencia{{ "" if totales_por_metodo["TFIDF"] == 1 else "s" }}
                 </span>
             </h3>
 
             {% set lista = resultados["TFIDF"] %}
+            {% set metodo_actual = "TFIDF" %}
 
             {% if lista %}
 
@@ -212,11 +247,12 @@ RESULTADOS EN TRES COLUMNAS
             <h3 class="titulo-columna">
                 Método BM25
                 <span class="contador-columna">
-                    {{ resultados["BM25"]|length }} resultado{{ "" if resultados["BM25"]|length == 1 else "s" }}
+                    {{ totales_por_metodo["BM25"] }} coincidencia{{ "" if totales_por_metodo["BM25"] == 1 else "s" }}
                 </span>
             </h3>
 
             {% set lista = resultados["BM25"] %}
+            {% set metodo_actual = "BM25" %}
 
             {% if lista %}
 
@@ -235,6 +271,51 @@ RESULTADOS EN TRES COLUMNAS
         </div>
 
     </div>
+
+    {# =================================================================
+       PAGINACIÓN DE RESULTADOS
+
+       Controles al final de la sección: tamaño de página, navegación
+       entre páginas y salto directo a una página concreta.
+       ================================================================= #}
+    {% include "fragmento_paginacion.html" with context %}
+
+    {# =================================================================
+       BARRA DE EVALUACIÓN
+
+       Muestra cuántos documentos ha evaluado el usuario y da acceso a
+       las métricas calculadas con esos juicios.
+       ================================================================= #}
+    {% if id_consulta %}
+
+    <div class="barra-evaluacion">
+
+        <div class="texto-evaluacion">
+            <strong>Evaluación de la consulta</strong>
+            &mdash; marque la relevancia (1 a 10) de cada trabajo que
+            conozca. Un documento se considera relevante con
+            <strong>{{ umbral }} o más</strong>.
+        </div>
+
+        <div class="progreso-evaluacion">
+            Evaluados:
+            <strong class="contador-evaluados">
+                {{ juicios|length }}
+            </strong>
+        </div>
+
+        <a
+            class="boton boton-primario"
+            href="{{ url_for('evaluacion.metricas_consulta', id_consulta=id_consulta) }}"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            Ver métricas de esta consulta
+        </a>
+
+    </div>
+
+    {% endif %}
 
 </section>
 

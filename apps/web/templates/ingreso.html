@@ -8,20 +8,20 @@ VERSIÓN: 1.0
 FECHA: 08/12/2026
 
 DESCRIPCIÓN:
-    Formulario de ingreso del usuario.
+Formulario de ingreso del usuario.
 
-    Los tres datos personales son OPCIONALES:
-        nombre_completo, correo_electronico, numero_celular
+Los tres datos personales son OPCIONALES:
+nombre_completo, correo_electronico, numero_celular
 
-    Si el usuario no completa ninguno, el sistema lo registra con un
-    identificador anónimo secuencial (anonimo001, anonimo002, ...).
+Si el usuario no completa ninguno, el sistema lo registra con un
+identificador anónimo secuencial (anonimo001, anonimo002, ...).
 
-    En ambos casos se guarda en la base de datos la fecha y hora de
-    ingreso, y se crea una sesión de usuario.
+En ambos casos se guarda en la base de datos la fecha y hora de
+ingreso, y se crea una sesión de usuario.
 
 VARIABLES RECIBIDAS:
-    errores: lista de mensajes de validación.
-    datos:   valores ingresados, para conservarlos si hay errores.
+errores: lista de mensajes de validación.
+datos: valores ingresados, para conservarlos si hay errores.
 ===============================================================================
 #}
 
@@ -50,8 +50,8 @@ VARIABLES RECIBIDAS:
     </p>
 
     {# ----------------------------------------------------------------
-       Mensajes de error de validación.
-       ---------------------------------------------------------------- #}
+    Mensajes de error de validación.
+    ---------------------------------------------------------------- #}
     {% if errores %}
 
     <div class="mensaje mensaje-error">
@@ -71,8 +71,8 @@ VARIABLES RECIBIDAS:
     {% endif %}
 
     {# ----------------------------------------------------------------
-       Formulario de registro.
-       ---------------------------------------------------------------- #}
+    Formulario de registro.
+    ---------------------------------------------------------------- #}
     <form method="POST" action="{{ url_for('usuarios.ingreso') }}" class="formulario">
 
         <div class="campo-formulario">
@@ -81,15 +81,8 @@ VARIABLES RECIBIDAS:
                 Nombre completo <span class="campo-opcional">(opcional)</span>
             </label>
 
-            <input
-                type="text"
-                id="nombre_completo"
-                name="nombre_completo"
-                maxlength="200"
-                autocomplete="name"
-                placeholder="Ejemplo: Juan Pérez López"
-                value="{{ datos.get('nombre_completo', '') }}"
-            >
+            <input type="text" id="nombre_completo" name="nombre_completo" maxlength="200" autocomplete="name"
+                placeholder="Ejemplo: Juan Pérez López" value="{{ datos.get('nombre_completo', '') }}">
 
         </div>
 
@@ -99,15 +92,8 @@ VARIABLES RECIBIDAS:
                 Correo electrónico <span class="campo-opcional">(opcional)</span>
             </label>
 
-            <input
-                type="email"
-                id="correo_electronico"
-                name="correo_electronico"
-                maxlength="200"
-                autocomplete="email"
-                placeholder="Ejemplo: juan.perez@umsa.bo"
-                value="{{ datos.get('correo_electronico', '') }}"
-            >
+            <input type="email" id="correo_electronico" name="correo_electronico" maxlength="200" autocomplete="email"
+                placeholder="Ejemplo: juan.perez@umsa.bo" value="{{ datos.get('correo_electronico', '') }}">
 
         </div>
 
@@ -117,15 +103,8 @@ VARIABLES RECIBIDAS:
                 Número de celular <span class="campo-opcional">(opcional)</span>
             </label>
 
-            <input
-                type="tel"
-                id="numero_celular"
-                name="numero_celular"
-                maxlength="30"
-                autocomplete="tel"
-                placeholder="Ejemplo: 71234567"
-                value="{{ datos.get('numero_celular', '') }}"
-            >
+            <input type="tel" id="numero_celular" name="numero_celular" maxlength="30" autocomplete="tel"
+                placeholder="Ejemplo: 71234567" value="{{ datos.get('numero_celular', '') }}">
 
         </div>
 

@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ============================================================================
+     PROYECTO: Prototipo de búsqueda de trabajos de grado
+     MODELO:   Clases (XMI 2.5 / UML 2.5)
+     FECHA:    14/12/2026
+     Herramienta destino: StarUML, Visual Paradigm, Enterprise Architect, Papyrus
+     ============================================================================ -->
+<xmi:XMI xmlns:xmi="http://www.omg.org/spec/XMI/20131001"
+         xmlns:uml="http://www.omg.org/spec/UML/20131001"
+         xmi:version="20131001">
+
+  <xmi:Documentation exporter="PrototipoBuscador" exporterVersion="1.0"/>
+
+  <uml:Model xmi:id="Model_Clases" name="PrototipoBuscador_Spritv1.0">
+
+    <packagedElement xmi:type="uml:Package" xmi:id="Pkg_Busqueda" name="Capa de busqueda">
+      <packagedElement xmi:type="uml:Class" xmi:id="C_MotorBusqueda" name="MotorBusqueda" isAbstract="true">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="A_motor_nombre" name="nombre" visibility="protected"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="A_motor_docs" name="documentos" visibility="protected"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="A_motor_indice" name="indice" visibility="protected"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="A_motor_long" name="longitudes" visibility="protected"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_motor_buscar" name="buscar">
+          <ownedParameter xmi:id="P_motor_c" name="consulta" type="PrimitiveTypes::String"/>
+          <ownedParameter xmi:id="P_motor_l" name="limite" type="PrimitiveTypes::Integer"/>
+        </ownedOperation>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_motor_resultado" name="_resultado" visibility="protected"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Class" xmi:id="C_MotorBooleano" name="MotorBooleano">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="A_bool_palabras" name="PALABRAS_OPERADORES" visibility="private"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="A_bool_simbolos" name="SIMBOLOS_OPERADORES" visibility="private"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="A_bool_aplicado" name="ultimo_operador_aplicado" visibility="public"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="A_bool_respaldo" name="ultimo_operador_respaldo" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_bool_analizar" name="analizar_consulta"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_bool_buscar" name="buscar"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_bool_evaluar" name="_evaluar" visibility="private"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_bool_terminos" name="obtener_terminos_de_consulta"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Class" xmi:id="C_MotorTFIDF" name="MotorTFIDF">
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_tfidf_buscar" name="buscar"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_tfidf_idf" name="_calcular_idf" visibility="private"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Class" xmi:id="C_MotorBM25" name="MotorBM25">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="A_bm25_k1" name="k1" visibility="private"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="A_bm25_b" name="b" visibility="private"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_bm25_buscar" name="buscar"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_bm25_idf" name="_calcular_idf" visibility="private"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_bm25_param" name="obtener_parametros"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Preprocesamiento" name="Preprocesamiento">
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_pre_norm" name="normalizar_texto"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_pre_tok" name="tokenizar"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_pre_stop" name="quitar_palabras_vacias"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_pre_proc" name="procesar_texto"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_pre_red" name="reducir_termino"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_pre_cons" name="extraer_terminos_consulta"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_pre_comb" name="construir_texto_busqueda_combinado"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Comparador" name="Comparador">
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_comp_ejec" name="ejecutar_busqueda_comparativa"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_comp_ind" name="construir_indice_invertido"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_comp_post" name="obtener_posting_compatible"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Generalization" xmi:id="Gen_bool_mp"
+                       general="C_MotorBusqueda" specific="C_MotorBooleano"/>
+      <packagedElement xmi:type="uml:Generalization" xmi:id="Gen_tfidf_mp"
+                       general="C_MotorBusqueda" specific="C_MotorTFIDF"/>
+      <packagedElement xmi:type="uml:Generalization" xmi:id="Gen_bm25_mp"
+                       general="C_MotorBusqueda" specific="C_MotorBM25"/>
+
+      <!-- Dependencias y asociaciones -->
+      <packagedElement xmi:type="uml:Dependency" xmi:id="Dep_motor_pre"
+                       client="C_MotorBusqueda" supplier="C_Preprocesamiento"/>
+      <packagedElement xmi:type="uml:Dependency" xmi:id="Dep_comp_pre"
+                       client="C_Comparador" supplier="C_Preprocesamiento"/>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_comp_bool"
+                       memberEnd="AE_1 AE_2">
+        <ownedEnd xmi:id="AE_1" type="C_Comparador" association="Ass_comp_bool"/>
+        <ownedEnd xmi:id="AE_2" type="C_MotorBooleano" association="Ass_comp_bool"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_comp_tfidf"
+                       memberEnd="AE_3 AE_4">
+        <ownedEnd xmi:id="AE_3" type="C_Comparador" association="Ass_comp_tfidf"/>
+        <ownedEnd xmi:id="AE_4" type="C_MotorTFIDF" association="Ass_comp_tfidf"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_comp_bm25"
+                       memberEnd="AE_5 AE_6">
+        <ownedEnd xmi:id="AE_5" type="C_Comparador" association="Ass_comp_bm25"/>
+        <ownedEnd xmi:id="AE_6" type="C_MotorBM25" association="Ass_comp_bm25"/>
+      </packagedElement>
+    </packagedElement>
+
+    <packagedElement xmi:type="uml:Package" xmi:id="Pkg_Documentos" name="Capa de documentos">
+      <packagedElement xmi:type="uml:Class" xmi:id="C_RepoDocs" name="RepositorioDocumentos">
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_rd_contar" name="contar_documentos"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_rd_listar" name="obtener_documentos"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_rd_detalle" name="obtener_documento_detalle"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_rd_edicion" name="obtener_documento_para_edicion"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_rd_busqueda" name="obtener_documentos_para_busqueda"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_rd_guardar" name="guardar_documento"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_rd_eliminar" name="eliminar_documento"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_rd_fusionar" name="fusionar_datos"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Duplicados" name="DeteccionDeDuplicados">
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_dup_cod" name="normalizar_codigo_biblioteca"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_dup_ext" name="extraer_codigo_de_nombre_archivo"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_dup_hash" name="calcular_hash_archivo"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_dup_huella" name="calcular_huella_metadatos"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_dup_buscar" name="buscar_duplicado"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_dup_norm" name="normalizar_datos_duplicados"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_dup_compl" name="calcular_estado_completitud"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Precarga" name="PrecargaFormulario">
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_prec_vacio" name="formulario_vacio"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_prec_res" name="resultado_a_formulario"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_prec_pdf" name="precargar_desde_pdf"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Excel" name="ImportacionExcel">
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_ex_cab" name="normalizar_cabecera"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_ex_mapa" name="construir_mapa_columnas"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_ex_leer" name="leer_filas"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_ex_fila" name="fila_a_documento"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_ex_imp" name="importar_excel"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Meta" name="MetadatosPDF">
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_meta_id" name="identificar_metadatos"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_meta_tit" name="identificar_titulo"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_meta_aut" name="identificar_autor"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_meta_tut" name="identificar_tutor"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_meta_anio" name="identificar_anio"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_meta_com" name="quitar_comillas_externas"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Class" xmi:id="C_PdfUtil" name="ValidacionExtraccionPDF">
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_pdf_val" name="validar_pdf"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_pdf_ext" name="extraer_texto_pdf"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Dependency" xmi:id="Dep_prec_dup"
+                       client="C_Precarga" supplier="C_Duplicados"/>
+      <packagedElement xmi:type="uml:Dependency" xmi:id="Dep_prec_meta"
+                       client="C_Precarga" supplier="C_Meta"/>
+      <packagedElement xmi:type="uml:Dependency" xmi:id="Dep_prec_pdf"
+                       client="C_Precarga" supplier="C_PdfUtil"/>
+      <packagedElement xmi:type="uml:Dependency" xmi:id="Dep_prec_repo"
+                       client="C_Precarga" supplier="C_RepoDocs"/>
+      <packagedElement xmi:type="uml:Dependency" xmi:id="Dep_ex_dup"
+                       client="C_Excel" supplier="C_Duplicados"/>
+      <packagedElement xmi:type="uml:Dependency" xmi:id="Dep_ex_repo"
+                       client="C_Excel" supplier="C_RepoDocs"/>
+    </packagedElement>
+
+    <packagedElement xmi:type="uml:Package" xmi:id="Pkg_Eval" name="Capa de evaluacion">
+      <packagedElement xmi:type="uml:Class" xmi:id="C_RepoEval" name="RepositorioEvaluacion">
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_re_reg" name="registrar_consulta"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_re_obt" name="obtener_consulta"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_re_res" name="registrar_resultados"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_re_jui" name="guardar_juicio"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_re_jui2" name="obtener_juicios"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Metricas" name="Metricas">
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_met_con" name="calcular_conteos"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_met_p" name="calcular_precision"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_met_r" name="calcular_recall"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_met_f" name="calcular_f1"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_met_cal" name="calcular_metricas_consulta"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_met_res" name="resumir_por_metodo"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Estadistica" name="Estadistica">
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_est_f" name="prueba_friedman"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_est_w" name="prueba_wilcoxon"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_est_h" name="ajuste_holm"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_est_a" name="analizar_metrica"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="O_est_i" name="interpretar"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Dependency" xmi:id="Dep_met_repo"
+                       client="C_Metricas" supplier="C_RepoEval"/>
+      <packagedElement xmi:type="uml:Dependency" xmi:id="Dep_est_met"
+                       client="C_Estadistica" supplier="C_Metricas"/>
+    </packagedElement>
+
+    <packagedElement xmi:type="uml:Package" xmi:id="Pkg_Datos" name="Modelo de datos">
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Documento" name="Documento"/>
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Persona" name="Persona"/>
+      <packagedElement xmi:type="uml:Class" xmi:id="C_DocumentoPersona" name="DocumentoPersona"/>
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Consulta" name="Consulta"/>
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Resultado" name="ResultadoBusqueda"/>
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Juicio" name="JuicioRelevancia"/>
+      <packagedElement xmi:type="uml:Class" xmi:id="C_MetricaEnt" name="MetricaEvaluacion"/>
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Usuario" name="Usuario"/>
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Sesion" name="SesionUsuario"/>
+      <packagedElement xmi:type="uml:Class" xmi:id="C_Import" name="ImportacionExcelEnt">
+
+        <ownedAttribute xmi:type="uml:Property" xmi:id="A_imp_id" name="id_importacion"/>
+      </packagedElement>
+
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_doc_dp" memberEnd="AD_1 AD_2">
+        <ownedEnd xmi:id="AD_1" type="C_Documento" association="Ass_doc_dp"/>
+        <ownedEnd xmi:id="AD_2" type="C_DocumentoPersona" association="Ass_doc_dp" multiplicity="0..*"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_per_dp" memberEnd="AP_1 AP_2">
+        <ownedEnd xmi:id="AP_1" type="C_Persona" association="Ass_per_dp"/>
+        <ownedEnd xmi:id="AP_2" type="C_DocumentoPersona" association="Ass_per_dp" multiplicity="0..*"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_con_res" memberEnd="AC_1 AC_2">
+        <ownedEnd xmi:id="AC_1" type="C_Consulta" association="Ass_con_res"/>
+        <ownedEnd xmi:id="AC_2" type="C_Resultado" association="Ass_con_res" multiplicity="0..*"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_con_jui" memberEnd="ACJ_1 ACJ_2">
+        <ownedEnd xmi:id="ACJ_1" type="C_Consulta" association="Ass_con_jui"/>
+        <ownedEnd xmi:id="ACJ_2" type="C_Juicio" association="Ass_con_jui" multiplicity="0..*"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_con_met" memberEnd="ACM_1 ACM_2">
+        <ownedEnd xmi:id="ACM_1" type="C_Consulta" association="Ass_con_met"/>
+        <ownedEnd xmi:id="ACM_2" type="C_MetricaEnt" association="Ass_con_met" multiplicity="0..*"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_usu_con" memberEnd="AU_1 AU_2">
+        <ownedEnd xmi:id="AU_1" type="C_Usuario" association="Ass_usu_con"/>
+        <ownedEnd xmi:id="AU_2" type="C_Consulta" association="Ass_usu_con" multiplicity="0..*"/>
+      </packagedElement>
+    </packagedElement>
+
+  </uml:Model>
+</xmi:XMI>

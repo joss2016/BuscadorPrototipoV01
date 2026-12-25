@@ -1,0 +1,66 @@
+@startuml 06_secuencia_evaluacion_metricas
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Secuencia - Evaluación de relevancia y cálculo de métricas
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Secuencia - Evaluación de relevancia y cálculo de métricas
+
+autonumber
+
+actor "Usuario" as Usuario
+participant "Navegador\n(resultados)" as Nav
+participant "Controlador\nde evaluación" as CtlEval
+participant "Repositorio\nde evaluación" as RepoEval
+participant "Cálculo de\nmétricas" as Metricas
+participant "Análisis\nestadístico" as Estad
+database "PostgreSQL" as BD
+
+== Guardar un juicio de relevancia ==
+Usuario -> Nav : mueve el control (1 a 10)\ny pulsa "Guardar"
+Nav -> CtlEval : POST /evaluacion/relevancia\n(id_consulta, id_documento, relevancia, método)
+CtlEval -> CtlEval : valida relevancia entre 1 y 10
+alt relevancia inválida
+    CtlEval --> Nav : error 400 (JSON)
+else válida
+    CtlEval -> RepoEval : guardar_juicio(id_consulta, id_documento,\nid_usuario, relevancia, método)
+    RepoEval -> BD : INSERT / UPDATE en juicios_relevancia
+    BD --> RepoEval : ok
+    RepoEval --> CtlEval : juicio guardado
+
+    CtlEval -> Metricas : calcular_metricas_consulta(\nid_consulta, umbral=7)
+    Metricas -> BD : lee resultados_busqueda y juicios
+    BD --> Metricas : conjuntos R y Rel por método
+    Metricas -> Metricas : VP, FP, FN\nprecisión, recall, F1
+    Metricas -> BD : INSERT/UPDATE en metricas_evaluacion
+    Metricas --> CtlEval : métricas de los tres métodos
+
+    CtlEval --> Nav : JSON {guardado, relevancia,\nrelevante, evaluados, total, métricas}
+    Nav --> Usuario : actualiza el estado del juicio\nsin recargar la página
+end
+
+== Ver el panel general de métricas ==
+Usuario -> Nav : abre "Métricas"
+Nav -> CtlEval : GET /evaluacion/metricas
+CtlEval -> Metricas : resumir_por_metodo(id_usuario, umbral)
+Metricas -> BD : consulta métricas por consulta y método
+BD --> Metricas : valores por consulta
+Metricas --> CtlEval : promedios (media macro) por método
+
+alt hay al menos 5 consultas evaluadas
+    CtlEval -> Estad : analizar_todo(valores por método)
+    Estad -> Estad : prueba_friedman(\n3 condiciones, medidas repetidas)
+    alt Friedman significativo
+        Estad -> Estad : prueba_wilcoxon por pares
+        Estad -> Estad : ajuste_holm (3 comparaciones)
+    end
+    Estad --> CtlEval : estadístico, gl, p-valor,\nresultados por pares e interpretación
+else muestra insuficiente
+    CtlEval -> CtlEval : mensaje "se necesitan al menos\n5 consultas evaluadas"
+end
+
+CtlEval --> Nav : panel con tabla, gráfico SVG\ny contraste estadístico
+Nav --> Usuario : muestra panel de métricas
+
+@enduml

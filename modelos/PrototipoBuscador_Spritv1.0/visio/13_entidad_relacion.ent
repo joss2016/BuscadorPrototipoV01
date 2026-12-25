@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ============================================================================
+     PROYECTO: Prototipo de búsqueda de trabajos de grado
+     MODELO:   Entidad-Relación en formato ENT (SQL Server Profiler)
+     FECHA:    14/12/2026
+     USO:      Abrir en SQL Server Management Studio (Diagrama de base de datos)
+               o importar en Visual Paradigm (File > Import > SQL Server
+               Profiler). Permite obtener una vista relacional.
+     ============================================================================ -->
+<DataModel xmlns="http://schemas.microsoft.com/sqlserver/profiler/ent">
+  <Entities>
+    <Entity Name="documentos">
+      <Property Name="id_documento" DataType="bigint" IsKey="Yes"/>
+      <Property Name="titulo_original" DataType="varchar(1000)"/>
+      <Property Name="titulo_normalizado" DataType="varchar(1000)"/>
+      <Property Name="tipo_trabajo_original" DataType="varchar(150)"/>
+      <Property Name="nivel_academico" DataType="varchar(20)"/>
+      <Property Name="anio_publicacion" DataType="smallint"/>
+      <Property Name="resumen_original" DataType="text"/>
+      <Property Name="palabras_clave_original" DataType="varchar(1000)"/>
+      <Property Name="codigo_biblioteca_original" DataType="varchar(200)"/>
+      <Property Name="codigo_biblioteca_normalizado" DataType="varchar(200)"/>
+      <Property Name="hash_sha256" DataType="char(64)"/>
+      <Property Name="huella_metadatos" DataType="char(64)"/>
+      <Property Name="estado_registro" DataType="varchar(20)"/>
+      <Property Name="estado_completitud" DataType="varchar(20)"/>
+      <Property Name="origen_registro" DataType="varchar(20)"/>
+      <Property Name="texto_busqueda_combinado" DataType="text"/>
+      <Property Name="ruta_archivo" DataType="varchar(500)"/>
+      <Property Name="id_importacion" DataType="bigint"/>
+    </Entity>
+
+    <Entity Name="personas">
+      <Property Name="id_persona" DataType="bigint" IsKey="Yes"/>
+      <Property Name="nombre_completo" DataType="varchar(300)"/>
+      <Property Name="nombre_normalizado" DataType="varchar(300)"/>
+      <Property Name="fecha_registro" DataType="datetime"/>
+    </Entity>
+
+    <Entity Name="documento_personas">
+      <Property Name="id_documento_persona" DataType="bigint" IsKey="Yes"/>
+      <Property Name="id_documento" DataType="bigint"/>
+      <Property Name="id_persona" DataType="bigint"/>
+      <Property Name="rol" DataType="varchar(20)"/>
+      <Property Name="designacion_original" DataType="varchar(150)"/>
+      <Property Name="orden" DataType="smallint"/>
+    </Entity>
+
+    <Entity Name="usuarios">
+      <Property Name="id_usuario" DataType="bigint" IsKey="Yes"/>
+      <Property Name="tipo_usuario" DataType="varchar(20)"/>
+      <Property Name="nombre_visible" DataType="varchar(150)"/>
+      <Property Name="correo_electronico" DataType="varchar(150)"/>
+      <Property Name="numero_celular" DataType="varchar(30)"/>
+      <Property Name="fecha_registro" DataType="datetime"/>
+    </Entity>
+
+    <Entity Name="sesiones_usuario">
+      <Property Name="id_sesion" DataType="bigint" IsKey="Yes"/>
+      <Property Name="id_usuario" DataType="bigint"/>
+      <Property Name="identificador_sesion" DataType="varchar(64)"/>
+      <Property Name="direccion_ip" DataType="varchar(45)"/>
+      <Property Name="agente_usuario" DataType="varchar(300)"/>
+      <Property Name="fecha_ingreso" DataType="datetime"/>
+    </Entity>
+
+    <Entity Name="consultas">
+      <Property Name="id_consulta" DataType="bigint" IsKey="Yes"/>
+      <Property Name="id_usuario" DataType="bigint"/>
+      <Property Name="id_sesion" DataType="bigint"/>
+      <Property Name="texto_consulta_original" DataType="varchar(300)"/>
+      <Property Name="texto_consulta_normalizado" DataType="varchar(300)"/>
+      <Property Name="parametros_booleano" DataType="text"/>
+      <Property Name="parametros_tfidf" DataType="text"/>
+      <Property Name="parametros_bm25" DataType="text"/>
+      <Property Name="limite_resultados" DataType="smallint"/>
+      <Property Name="umbral_relevancia" DataType="smallint"/>
+      <Property Name="total_documentos_repositorio" DataType="int"/>
+      <Property Name="fecha_consulta" DataType="datetime"/>
+    </Entity>
+
+    <Entity Name="resultados_busqueda">
+      <Property Name="id_resultado" DataType="bigint" IsKey="Yes"/>
+      <Property Name="id_consulta" DataType="bigint"/>
+      <Property Name="id_documento" DataType="bigint"/>
+      <Property Name="metodo" DataType="varchar(20)"/>
+      <Property Name="posicion" DataType="smallint"/>
+      <Property Name="puntaje" DataType="float"/>
+      <Property Name="detalle" DataType="text"/>
+    </Entity>
+
+    <Entity Name="juicios_relevancia">
+      <Property Name="id_juicio" DataType="bigint" IsKey="Yes"/>
+      <Property Name="id_consulta" DataType="bigint"/>
+      <Property Name="id_documento" DataType="bigint"/>
+      <Property Name="id_usuario" DataType="bigint"/>
+      <Property Name="relevancia" DataType="smallint"/>
+      <Property Name="metodo_observado" DataType="varchar(20)"/>
+      <Property Name="cantidad_modificaciones" DataType="int"/>
+      <Property Name="fecha_juicio" DataType="datetime"/>
+    </Entity>
+
+    <Entity Name="metricas_evaluacion">
+      <Property Name="id_metrica" DataType="bigint" IsKey="Yes"/>
+      <Property Name="id_consulta" DataType="bigint"/>
+      <Property Name="metodo" DataType="varchar(20)"/>
+      <Property Name="precision" DataType="float"/>
+      <Property Name="recall" DataType="float"/>
+      <Property Name="f1" DataType="float"/>
+      <Property Name="verdaderos_positivos" DataType="smallint"/>
+      <Property Name="falsos_positivos" DataType="smallint"/>
+      <Property Name="falsos_negativos" DataType="smallint"/>
+      <Property Name="umbral_relevancia" DataType="smallint"/>
+      <Property Name="fecha_calculo" DataType="datetime"/>
+    </Entity>
+
+    <Entity Name="importaciones_excel">
+      <Property Name="id_importacion" DataType="bigint" IsKey="Yes"/>
+      <Property Name="id_usuario" DataType="bigint"/>
+      <Property Name="nombre_archivo" DataType="varchar(300)"/>
+      <Property Name="total_filas" DataType="int"/>
+      <Property Name="filas_importadas" DataType="int"/>
+      <Property Name="filas_duplicadas" DataType="int"/>
+      <Property Name="filas_completadas" DataType="int"/>
+      <Property Name="filas_con_error" DataType="int"/>
+      <Property Name="detalle_resultado" DataType="text"/>
+      <Property Name="fecha_importacion" DataType="datetime"/>
+    </Entity>
+  </Entities>
+
+  <Relationships>
+    <Relationship Name="fk_dp_documento" Parent="documentos" Child="documento_personas"
+                  ParentColumn="id_documento" ChildColumn="id_documento" Cardinality="1:*"/>
+    <Relationship Name="fk_dp_persona" Parent="personas" Child="documento_personas"
+                  ParentColumn="id_persona" ChildColumn="id_persona" Cardinality="1:*"/>
+    <Relationship Name="fk_ses_usuario" Parent="usuarios" Child="sesiones_usuario"
+                  ParentColumn="id_usuario" ChildColumn="id_usuario" Cardinality="1:*"/>
+    <Relationship Name="fk_con_usuario" Parent="usuarios" Child="consultas"
+                  ParentColumn="id_usuario" ChildColumn="id_usuario" Cardinality="1:*"/>
+    <Relationship Name="fk_con_sesion" Parent="sesiones_usuario" Child="consultas"
+                  ParentColumn="id_sesion" ChildColumn="id_sesion" Cardinality="0..1:*"/>
+    <Relationship Name="fk_res_consulta" Parent="consultas" Child="resultados_busqueda"
+                  ParentColumn="id_consulta" ChildColumn="id_consulta" Cardinality="1:*"/>
+    <Relationship Name="fk_res_documento" Parent="documentos" Child="resultados_busqueda"
+                  ParentColumn="id_documento" ChildColumn="id_documento" Cardinality="1:*"/>
+    <Relationship Name="fk_jui_consulta" Parent="consultas" Child="juicios_relevancia"
+                  ParentColumn="id_consulta" ChildColumn="id_consulta" Cardinality="1:*"/>
+    <Relationship Name="fk_jui_documento" Parent="documentos" Child="juicios_relevancia"
+                  ParentColumn="id_documento" ChildColumn="id_documento" Cardinality="1:*"/>
+    <Relationship Name="fk_jui_usuario" Parent="usuarios" Child="juicios_relevancia"
+                  ParentColumn="id_usuario" ChildColumn="id_usuario" Cardinality="1:*"/>
+    <Relationship Name="fk_met_consulta" Parent="consultas" Child="metricas_evaluacion"
+                  ParentColumn="id_consulta" ChildColumn="id_consulta" Cardinality="1:*"/>
+    <Relationship Name="fk_imp_usuario" Parent="usuarios" Child="importaciones_excel"
+                  ParentColumn="id_usuario" ChildColumn="id_usuario" Cardinality="1:*"/>
+    <Relationship Name="fk_doc_importacion" Parent="importaciones_excel" Child="documentos"
+                  ParentColumn="id_importacion" ChildColumn="id_importacion" Cardinality="0..1:*"/>
+  </Relationships>
+</DataModel>

@@ -2,8 +2,8 @@
 ===============================================================================
 PROYECTO: Prototipo de búsqueda de trabajos de grado
 ARCHIVO: apps/web/templates/fragmento_resultado.html
-VERSIÓN: 1.0
-FECHA: 08/12/2026
+VERSIÓN: 2.0
+FECHA: 10/12/2026
 
 DESCRIPCIÓN:
     Fragmento reutilizable que representa un resultado dentro de
@@ -12,27 +12,50 @@ DESCRIPCIÓN:
     Se incluye desde busqueda.html con:
         {% include "fragmento_resultado.html" with context %}
 
-VARIABLES RECIBIDAS (desde el bucle de la plantilla padre):
-    resultado: diccionario con id_documento, titulo, autor, anio,
-               puntaje y relevancia (juicio previo del usuario).
+    IMPORTANTE:
+        El fragmento usa la variable "metodo_actual", que el bucle de
+        busqueda.html define antes de incluirlo. Es necesario porque el
+        mismo documento puede aparecer en varias columnas y cada control
+        de relevancia debe estar identificado de forma única.
+
+VARIABLES RECIBIDAS:
+    resultado:      diccionario con id_documento, titulo, autor, anio y
+                    puntaje.
+    metodo_actual:  BOOLEANO, TFIDF o BM25.
+    id_consulta:    consulta registrada en la que se evalúa.
+    juicios:        { id_documento: relevancia } con los juicios previos.
+    umbral:         juicio mínimo para considerar el documento relevante.
 
 COMPORTAMIENTO:
-    - El título es un enlace que abre el detalle en una pestaña nueva.
-    - El selector de relevancia va de 1 a 10.
-    - El botón "Guardar" envía la evaluación al servidor (pendiente de
-      conectar en la siguiente entrega; ver static/js/app.js).
+    - El título abre el detalle en una pestaña nueva.
+    - El control de relevancia (1 a 10) envía el juicio al servidor por
+      fetch y muestra el resultado sin recargar la página.
 ===============================================================================
 #}
+
+{% set relevancia_previa = juicios.get(resultado.id_documento) if juicios else None %}
 
 <article class="tarjeta-resultado">
 
     {# ----------------------------------------------------------------
        TÍTULO: enlace al detalle en una pestaña nueva.
+
+       Se pasan los parámetros de contexto (consulta, operador, página,
+       tamaño y método) para que el detalle pueda ofrecer un botón que
+       regrese EXACTAMENTE a esta página de resultados.
        ---------------------------------------------------------------- #}
     <h4 class="titulo-resultado">
 
-        <a
-            href="{{ url_for('busqueda.detalle_documento', id_documento=resultado.id_documento) }}"
+        <a href="{{ url_for(
+                    'busqueda.detalle_documento',
+                    id_documento=resultado.id_documento,
+                    id_consulta=id_consulta,
+                    consulta=consulta,
+                    operador=operador,
+                    pagina=pagina,
+                    tamano=tamano,
+                    metodo=metodo_actual
+                ) }}"
             target="_blank"
             rel="noopener noreferrer"
         >
@@ -42,8 +65,8 @@ COMPORTAMIENTO:
     </h4>
 
     {# ----------------------------------------------------------------
-       AUTOR Y AÑO.
-       ---------------------------------------------------------------- #}
+    AUTOR Y AÑO.
+    ---------------------------------------------------------------- #}
     <p class="datos-resultado">
 
         <span class="dato-autor">
@@ -57,48 +80,101 @@ COMPORTAMIENTO:
     </p>
 
     {# ----------------------------------------------------------------
-       PUNTAJE DEL MÉTODO (cuando esté disponible).
-       ---------------------------------------------------------------- #}
+    PUNTAJE DEL MÉTODO.
+
+    En el método Booleano el puntaje es la cantidad de términos de la
+    consulta presentes en el documento. Varios documentos pueden coincidir
+    en la misma cantidad, por lo que el orden se define con un desempate
+    por cobertura (proporción del documento que cubren esos términos).
+
+    Por eso, cuando el método es BOOLEANO, se muestra también la
+    cobertura: sin ella, varios resultados con el mismo puntaje parecen
+    un empate inexplicable.
+    ---------------------------------------------------------------- #}
     {% if resultado.puntaje is defined and resultado.puntaje is not none %}
 
-    <p class="puntaje-resultado">
+    <p class="puntaje-resultado" title="{{ resultado.detalle or '' }}">
+        {% if metodo_actual == "BOOLEANO" %}
+        Coincidencias: <strong>{{ resultado.puntaje | int }}</strong>
+        {% else %}
         Puntaje: <strong>{{ "%.4f"|format(resultado.puntaje) }}</strong>
+        {% endif %}
+
+        {% if metodo_actual == "BOOLEANO" and resultado.detalle %}
+            {#
+            El detalle tiene la forma:
+                Términos coincidentes: N (...); cobertura del documento:
+                2.61%. Operador: AND[. Sin resultados con AND: se muestran
+                los de OR]
+
+            Se extraen SOLO el porcentaje de cobertura y la nota del
+            operador aplicado, sin cortar por el final de la cadena (que
+            ahora termina en el operador, no en la cobertura).
+            #}
+            {% set cobertura = resultado.detalle.split('cobertura del documento: ')[-1] %}
+            <span class="cobertura-booleano">
+                {{ cobertura.split('. Operador:')[0].strip(' .;') }} de cobertura
+            </span>
+            {% if '. Operador: ' in resultado.detalle %}
+                <span class="cobertura-booleano">
+                    operador {{ resultado.detalle.split('. Operador: ')[-1] }}
+                </span>
+            {% endif %}
+        {% endif %}
     </p>
 
     {% endif %}
 
     {# ----------------------------------------------------------------
        EVALUACIÓN DE RELEVANCIA (escala 1 a 10).
+
+       El identificador incluye el método porque el mismo documento
+       puede estar presente en varias columnas.
        ---------------------------------------------------------------- #}
+    {% set identificador = metodo_actual ~ "-" ~ resultado.id_documento %}
+
     <div class="evaluacion-resultado">
 
-        <label for="relevancia-{{ resultado.id_documento }}">
+        <label for="relevancia-{{ identificador }}">
             Relevancia
         </label>
 
-        <input
-            type="range"
-            id="relevancia-{{ resultado.id_documento }}"
-            min="1"
-            max="10"
-            step="1"
-            value="{{ resultado.relevancia or 5 }}"
-            class="control-relevancia"
+        <input type="range" id="relevancia-{{ identificador }}" min="1" max="10" step="1"
+            value="{{ relevancia_previa or 5 }}" class="control-relevancia"
             data-id-documento="{{ resultado.id_documento }}"
-        >
+            data-id-consulta="{{ id_consulta }}"
+            data-metodo="{{ metodo_actual }}">
 
         <output class="valor-relevancia">
-            {{ resultado.relevancia or 5 }}
+            {{ relevancia_previa or 5 }}
         </output>
 
-        <button
-            type="button"
-            class="boton boton-pequeno boton-guardar-relevancia"
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
             data-id-documento="{{ resultado.id_documento }}"
-        >
+            data-id-consulta="{{ id_consulta }}"
+            data-metodo="{{ metodo_actual }}"
+            data-control="relevancia-{{ identificador }}">
             Guardar
         </button>
 
     </div>
+
+    {# Indicador del estado del juicio. #}
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-{{ identificador }}"
+        aria-live="polite"
+    >
+        {% if relevancia_previa %}
+            Evaluado: {{ relevancia_previa }}/10
+            {% if relevancia_previa >= umbral %}
+                &mdash; relevante
+            {% else %}
+                &mdash; no relevante
+            {% endif %}
+        {% else %}
+            Sin evaluar
+        {% endif %}
+    </p>
 
 </article>

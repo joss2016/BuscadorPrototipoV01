@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        Ingreso - Búsqueda de Trabajos de Grado - UMSA
+    </title>
+
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+
+    <link rel="stylesheet" href="/static/css/estilos.css">
+
+</head>
+<body>
+
+    
+    <header class="cabecera">
+
+        <div class="cabecera-contenido">
+
+            <a class="cabecera-titulo" href="/">
+                Búsqueda de Trabajos de Grado
+                <span class="cabecera-subtitulo">
+                    Comparación: Booleano | TF-IDF | BM25
+                </span>
+            </a>
+
+            
+
+        </div>
+
+    </header>
+
+    
+    
+
+        
+
+    
+
+    
+    <main class="contenido">
+
+        
+
+<section class="panel panel-ingreso">
+
+    <h1 class="titulo-pagina">
+        Bienvenido al prototipo
+    </h1>
+
+    <p class="texto-introduccion">
+        Este prototipo permite buscar trabajos de grado de la Carrera de
+        Informática de la UMSA con tres métodos de recuperación de
+        información: <strong>Booleano</strong>,
+        <strong>TF-IDF</strong> y <strong>BM25</strong>.
+    </p>
+
+    <p class="texto-introduccion">
+        Para registrar sus evaluaciones de relevancia, indique su nombre,
+        correo o celular. <strong>Todos los datos son opcionales:</strong>
+        si prefiere no registrarlos, ingresará como usuario anónimo
+        (anonimo001, anonimo002, ...).
+    </p>
+
+    
+    
+
+    
+    <form method="POST" action="/ingreso" class="formulario">
+
+        <div class="campo-formulario">
+
+            <label for="nombre_completo">
+                Nombre completo <span class="campo-opcional">(opcional)</span>
+            </label>
+
+            <input type="text" id="nombre_completo" name="nombre_completo" maxlength="200" autocomplete="name"
+                placeholder="Ejemplo: Juan Pérez López" value="">
+
+        </div>
+
+        <div class="campo-formulario">
+
+            <label for="correo_electronico">
+                Correo electrónico <span class="campo-opcional">(opcional)</span>
+            </label>
+
+            <input type="email" id="correo_electronico" name="correo_electronico" maxlength="200" autocomplete="email"
+                placeholder="Ejemplo: juan.perez@umsa.bo" value="">
+
+        </div>
+
+        <div class="campo-formulario">
+
+            <label for="numero_celular">
+                Número de celular <span class="campo-opcional">(opcional)</span>
+            </label>
+
+            <input type="tel" id="numero_celular" name="numero_celular" maxlength="30" autocomplete="tel"
+                placeholder="Ejemplo: 71234567" value="">
+
+        </div>
+
+        <div class="acciones-formulario">
+
+            <button type="submit" class="boton boton-primario">
+                Ingresar al prototipo
+            </button>
+
+            <span class="texto-ayuda">
+                Si deja los campos vacíos, ingresará como usuario anónimo.
+            </span>
+
+        </div>
+
+    </form>
+
+</section>
+
+
+
+    </main>
+
+    
+    <footer class="pie">
+
+        <p>
+            Prototipo de tesis &mdash;
+            Evaluación comparativa de los métodos Booleano, TF-IDF y BM25.
+        </p>
+
+        <p class="pie-detalle">
+            Carrera de Informática &mdash; Universidad Mayor de San Andrés
+        </p>
+
+    </footer>
+
+    
+    <script src="/static/js/app.js"></script>
+    
+
+</body>
+</html>

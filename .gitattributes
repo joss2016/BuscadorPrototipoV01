@@ -100,5 +100,6 @@
 *.ico binary
 *.zip binary
 *.xlsx binary
+*.xls binary
 *.docx binary
 *.onnx binary

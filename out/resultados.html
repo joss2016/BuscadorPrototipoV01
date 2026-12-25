@@ -1,0 +1,3262 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        Búsqueda - Búsqueda de Trabajos de Grado - UMSA
+    </title>
+
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+
+    <link rel="stylesheet" href="/static/css/estilos.css">
+
+</head>
+<body>
+
+    
+    <header class="cabecera">
+
+        <div class="cabecera-contenido">
+
+            <a class="cabecera-titulo" href="/">
+                Búsqueda de Trabajos de Grado
+                <span class="cabecera-subtitulo">
+                    Comparación: Booleano | TF-IDF | BM25
+                </span>
+            </a>
+
+            
+            <nav class="cabecera-menu">
+
+                
+                <a class="enlace-menu" href="/busqueda">
+                    Buscar
+                </a>
+
+                <a class="enlace-menu" href="/documentos/">
+                    Trabajos
+                </a>
+
+                <a class="enlace-menu" href="/evaluacion/metricas">
+                    Métricas
+                </a>
+
+                <a class="enlace-menu" href="/documentos/importar">
+                    Importar
+                </a>
+
+            </nav>
+
+            <nav class="cabecera-usuario">
+
+                
+                <a class="boton boton-agregar" href="/documentos/nuevo">
+                    + Agregar trabajo
+                </a>
+
+                <span class="usuario-identificador" title="QA Verificacion">Usuario:
+                    <strong>QA Verificacion</strong>
+                </span>
+
+                <a class="enlace-salir" href="/salir">
+                    Salir
+                </a>
+
+            </nav>
+            
+
+        </div>
+
+    </header>
+
+    
+    
+
+        
+
+    
+
+    
+    <main class="contenido">
+
+        
+
+
+<section class="panel panel-consulta">
+
+    <h1 class="titulo-pagina">
+        Búsqueda en el repositorio de trabajos de grado
+    </h1>
+
+    <p class="texto-introduccion">
+        Escriba su criterio de búsqueda. La consulta se ejecutará con los
+        tres métodos y los resultados se mostrarán en columnas separadas
+        para que pueda compararlos.
+    </p>
+
+    <form method="POST" action="/busqueda" class="formulario formulario-consulta">
+
+        <div class="campo-formulario campo-consulta">
+
+            <label for="consulta">
+                Criterio de búsqueda
+            </label>
+
+            <input type="text" id="consulta" name="consulta" maxlength="300" required autofocus
+                placeholder="Ejemplo: sistemas de información geográfica" value="recuperacion de informacion">
+
+            
+            <fieldset class="opciones-operador">
+
+                <legend>Operador del método Booleano</legend>
+
+                <label class="opcion-radio">
+                    <input type="radio" name="operador" value="OR"
+                        checked>
+                    OR <span class="opcion-detalle">(cualquier término)</span>
+                </label>
+
+                <label class="opcion-radio">
+                    <input type="radio" name="operador" value="AND"
+                        >
+                    AND <span class="opcion-detalle">(todos los términos)</span>
+                </label>
+
+            </fieldset>
+
+            <span class="texto-ayuda">
+                En el método Booleano también puede escribir operadores en el
+                cuadro de búsqueda: <code>redes AND neuronales</code>,
+                <code>redes OR neuronales</code>,
+                <code>redes NOT difusas</code>
+                (o <code>y</code>, <code>o</code>, <code>no</code>).
+            </span>
+
+        </div>
+
+        <div class="acciones-formulario">
+
+            <button type="submit" class="boton boton-primario">
+                Buscar con los 3 métodos
+            </button>
+
+        </div>
+
+    </form>
+
+    <p class="texto-repositorio">
+        Documentos disponibles en el repositorio:
+        <strong>390</strong>
+
+        
+            &nbsp;|&nbsp; Puede paginar los resultados y ajustar cuántos
+            desea ver por página.
+        
+    </p>
+
+</section>
+
+
+
+
+<section class="seccion-resultados">
+
+    <h2 class="titulo-resultados">
+        Resultados para: <span class="consulta-resaltada">"recuperacion de informacion"</span>
+    </h2>
+
+    
+
+    <p class="resumen-ejecucion">
+        390 documentos indexados.
+        Tiempos de ejecución:
+        Booleano 0.0077 s,
+        TF-IDF 0.6946 s,
+        BM25 1.0567 s &mdash;
+        construcción del índice: 0.1794 s.
+    </p>
+
+    <p class="resumen-totales">
+        Total de coincidencias:
+        Booleano <strong>138</strong> &middot;
+        TF-IDF <strong>138</strong> &middot;
+        BM25 <strong>138</strong>.
+        Cada columna muestra los resultados de esta página.
+    </p>
+
+    
+
+    <div class="columnas-resultados">
+
+        
+        <div class="columna-resultados columna-booleano">
+
+            <h3 class="titulo-columna">
+                Método Booleano
+                <span class="contador-columna">
+                    138 coincidencias
+                </span>
+            </h3>
+
+            
+            
+
+            
+
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/28?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BOOLEANO"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            ESTEGANOGRAFÍA APLICADA EN OCULTAMIENTO DE DATOS EN IMÁGENES
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            TORREZ VALDIVIA OSCAR INTI
+        </span>
+
+        <span class="dato-anio">
+            2018
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Términos coincidentes: 2 (recupera, informa); cobertura del documento: 1.38%. Operador: OR">
+        
+        Coincidencias: <strong>2</strong>
+        
+
+        
+            
+            
+            <span class="cobertura-booleano">
+                1.38% de cobertura
+            </span>
+            
+                <span class="cobertura-booleano">
+                    operador OR
+                </span>
+            
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BOOLEANO-28">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BOOLEANO-28" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="28"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="28"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO"
+            data-control="relevancia-BOOLEANO-28">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BOOLEANO-28"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/186?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BOOLEANO"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            “CONTROL Y EVALUACIÓN ALIMENTARIA NUTRICIONAL” CASO: UNIDAD DE ALIMENTACIÓN COMPLEMENTARIA ESCOLAR - GAMLP
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            ADRIANA GAMBOA LIMACHI
+        </span>
+
+        <span class="dato-anio">
+            2013
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Términos coincidentes: 2 (recupera, informa); cobertura del documento: 1.15%. Operador: OR">
+        
+        Coincidencias: <strong>2</strong>
+        
+
+        
+            
+            
+            <span class="cobertura-booleano">
+                1.15% de cobertura
+            </span>
+            
+                <span class="cobertura-booleano">
+                    operador OR
+                </span>
+            
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BOOLEANO-186">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BOOLEANO-186" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="186"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="186"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO"
+            data-control="relevancia-BOOLEANO-186">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BOOLEANO-186"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/458?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BOOLEANO"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            TUTOR INTELIGENTE PARA EL FORTALECIMIENTO AL PROCESO ENSEÑANZA – APRENDIZAJE DE LA CONTABILIDAD BÁSICA EN LOS CENTROS DE EDUCACIÓN ALTERNATIVA
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            HILDA CALLISAYA APAZA
+        </span>
+
+        <span class="dato-anio">
+            2014
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Términos coincidentes: 2 (recupera, informa); cobertura del documento: 1.06%. Operador: OR">
+        
+        Coincidencias: <strong>2</strong>
+        
+
+        
+            
+            
+            <span class="cobertura-booleano">
+                1.06% de cobertura
+            </span>
+            
+                <span class="cobertura-booleano">
+                    operador OR
+                </span>
+            
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BOOLEANO-458">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BOOLEANO-458" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="458"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="458"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO"
+            data-control="relevancia-BOOLEANO-458">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BOOLEANO-458"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/60?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BOOLEANO"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            AULA VIRTUAL DE TECNOLOGIAS DE INFORMACION Y COMUNICACION Trabajo realizado para el Centro de Recursos Pedagógicos CEMSE-CERPI
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            Nancy Juana Peña Tarqui
+        </span>
+
+        <span class="dato-anio">
+            2009
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Términos coincidentes: 2 (recupera, informa); cobertura del documento: 0.93%. Operador: OR">
+        
+        Coincidencias: <strong>2</strong>
+        
+
+        
+            
+            
+            <span class="cobertura-booleano">
+                0.93% de cobertura
+            </span>
+            
+                <span class="cobertura-booleano">
+                    operador OR
+                </span>
+            
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BOOLEANO-60">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BOOLEANO-60" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="60"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="60"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO"
+            data-control="relevancia-BOOLEANO-60">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BOOLEANO-60"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/490?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BOOLEANO"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            MODELO DE SISTEMA MULTI-AGENTE PARA EL LLENADO Y CENTRALIZACIÓN DE NOTAS EN UNIDADES EDUCATIVAS
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            CINTHYA CAROLINA MAMANI HUARAHUARA
+        </span>
+
+        <span class="dato-anio">
+            2014
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Términos coincidentes: 2 (recupera, informa); cobertura del documento: 0.74%. Operador: OR">
+        
+        Coincidencias: <strong>2</strong>
+        
+
+        
+            
+            
+            <span class="cobertura-booleano">
+                0.74% de cobertura
+            </span>
+            
+                <span class="cobertura-booleano">
+                    operador OR
+                </span>
+            
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BOOLEANO-490">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BOOLEANO-490" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="490"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="490"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO"
+            data-control="relevancia-BOOLEANO-490">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BOOLEANO-490"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/190?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BOOLEANO"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            ENTORNO VIRTUAL DE APRENDIZAJE INTERACTIVO PARA COMPUTACION EN EL AREA RURAL DE CAQUIAVIRI
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            Luis Alberto Calle Castillo
+        </span>
+
+        <span class="dato-anio">
+            2013
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Términos coincidentes: 2 (recupera, informa); cobertura del documento: 0.69%. Operador: OR">
+        
+        Coincidencias: <strong>2</strong>
+        
+
+        
+            
+            
+            <span class="cobertura-booleano">
+                0.69% de cobertura
+            </span>
+            
+                <span class="cobertura-booleano">
+                    operador OR
+                </span>
+            
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BOOLEANO-190">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BOOLEANO-190" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="190"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="190"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO"
+            data-control="relevancia-BOOLEANO-190">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BOOLEANO-190"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/47?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BOOLEANO"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            SISTEMA DE GESTIÓN DE AGRUPACIONES CIUDADANAS Y AUTORIDADES ELECTAS
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            MALENY LUZ GUTIERREZ CARPIO
+        </span>
+
+        <span class="dato-anio">
+            2023
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Términos coincidentes: 2 (recupera, informa); cobertura del documento: 0.68%. Operador: OR">
+        
+        Coincidencias: <strong>2</strong>
+        
+
+        
+            
+            
+            <span class="cobertura-booleano">
+                0.68% de cobertura
+            </span>
+            
+                <span class="cobertura-booleano">
+                    operador OR
+                </span>
+            
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BOOLEANO-47">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BOOLEANO-47" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="47"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="47"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO"
+            data-control="relevancia-BOOLEANO-47">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BOOLEANO-47"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/24?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BOOLEANO"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            MODELO BASADO EN INTELIGENCIA ARTIFICIAL PARA LA DETECCIÓN DE CIBERACOSO
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            MONICA MAMANI APAZA
+        </span>
+
+        <span class="dato-anio">
+            2020
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Términos coincidentes: 2 (recupera, informa); cobertura del documento: 0.68%. Operador: OR">
+        
+        Coincidencias: <strong>2</strong>
+        
+
+        
+            
+            
+            <span class="cobertura-booleano">
+                0.68% de cobertura
+            </span>
+            
+                <span class="cobertura-booleano">
+                    operador OR
+                </span>
+            
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BOOLEANO-24">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BOOLEANO-24" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="24"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="24"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO"
+            data-control="relevancia-BOOLEANO-24">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BOOLEANO-24"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/44?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BOOLEANO"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            CRITERIOS DE EVALUACIÓN DE UN MOTOR DE BÚSQUEDA WEB EN EL ÁREA DE CIENCIAS DE LA COMPUTACIÓN
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            VICTOR HUGO TICONIPA CHEJE
+        </span>
+
+        <span class="dato-anio">
+            2016
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Términos coincidentes: 2 (recupera, informa); cobertura del documento: 0.65%. Operador: OR">
+        
+        Coincidencias: <strong>2</strong>
+        
+
+        
+            
+            
+            <span class="cobertura-booleano">
+                0.65% de cobertura
+            </span>
+            
+                <span class="cobertura-booleano">
+                    operador OR
+                </span>
+            
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BOOLEANO-44">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BOOLEANO-44" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="44"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="44"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO"
+            data-control="relevancia-BOOLEANO-44">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BOOLEANO-44"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/179?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BOOLEANO"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            SISTEMA EXPERTO WEB PARA LA DETERMINACIÓN DE IMPUESTOS NACIONALES DE CONTRIBUYENTES
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            TANYA TAMARA ROCHA VASQUEZ
+        </span>
+
+        <span class="dato-anio">
+            2013
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Términos coincidentes: 2 (recupera, informa); cobertura del documento: 0.63%. Operador: OR">
+        
+        Coincidencias: <strong>2</strong>
+        
+
+        
+            
+            
+            <span class="cobertura-booleano">
+                0.63% de cobertura
+            </span>
+            
+                <span class="cobertura-booleano">
+                    operador OR
+                </span>
+            
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BOOLEANO-179">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BOOLEANO-179" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="179"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="179"
+            data-id-consulta="136"
+            data-metodo="BOOLEANO"
+            data-control="relevancia-BOOLEANO-179">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BOOLEANO-179"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+
+            
+
+        </div>
+
+        
+        <div class="columna-resultados columna-tfidf">
+
+            <h3 class="titulo-columna">
+                Método TF-IDF
+                <span class="contador-columna">
+                    138 coincidencias
+                </span>
+            </h3>
+
+            
+            
+
+            
+
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/34?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=TFIDF"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            AGENTES MÓVILES PARA LA RECUPERACIÓN DE INFORMACIÓN EN BIBLIOTECAS DIGITALES
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            Roberto Carlos Mendoza Mendoza
+        </span>
+
+        <span class="dato-anio">
+            2009
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Similitud coseno. Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>0.3114</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-TFIDF-34">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-TFIDF-34" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="34"
+            data-id-consulta="136"
+            data-metodo="TFIDF">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="34"
+            data-id-consulta="136"
+            data-metodo="TFIDF"
+            data-control="relevancia-TFIDF-34">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-TFIDF-34"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/43?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=TFIDF"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            BUSCADOR INTELIGENTE BASADO EN EL COMPORTAMIENTO SEMÁNTICO Y LENGUAJE NATURAL EN LA WEB
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            JAVIER ALEJANDRO CHÁVEZ ARCE
+        </span>
+
+        <span class="dato-anio">
+            2016
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Similitud coseno. Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>0.2462</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-TFIDF-43">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-TFIDF-43" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="43"
+            data-id-consulta="136"
+            data-metodo="TFIDF">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="43"
+            data-id-consulta="136"
+            data-metodo="TFIDF"
+            data-control="relevancia-TFIDF-43">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-TFIDF-43"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/44?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=TFIDF"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            CRITERIOS DE EVALUACIÓN DE UN MOTOR DE BÚSQUEDA WEB EN EL ÁREA DE CIENCIAS DE LA COMPUTACIÓN
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            VICTOR HUGO TICONIPA CHEJE
+        </span>
+
+        <span class="dato-anio">
+            2016
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Similitud coseno. Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>0.1906</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-TFIDF-44">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-TFIDF-44" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="44"
+            data-id-consulta="136"
+            data-metodo="TFIDF">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="44"
+            data-id-consulta="136"
+            data-metodo="TFIDF"
+            data-control="relevancia-TFIDF-44">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-TFIDF-44"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/24?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=TFIDF"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            MODELO BASADO EN INTELIGENCIA ARTIFICIAL PARA LA DETECCIÓN DE CIBERACOSO
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            MONICA MAMANI APAZA
+        </span>
+
+        <span class="dato-anio">
+            2020
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Similitud coseno. Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>0.1778</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-TFIDF-24">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-TFIDF-24" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="24"
+            data-id-consulta="136"
+            data-metodo="TFIDF">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="24"
+            data-id-consulta="136"
+            data-metodo="TFIDF"
+            data-control="relevancia-TFIDF-24">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-TFIDF-24"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/28?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=TFIDF"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            ESTEGANOGRAFÍA APLICADA EN OCULTAMIENTO DE DATOS EN IMÁGENES
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            TORREZ VALDIVIA OSCAR INTI
+        </span>
+
+        <span class="dato-anio">
+            2018
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Similitud coseno. Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>0.1738</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-TFIDF-28">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-TFIDF-28" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="28"
+            data-id-consulta="136"
+            data-metodo="TFIDF">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="28"
+            data-id-consulta="136"
+            data-metodo="TFIDF"
+            data-control="relevancia-TFIDF-28">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-TFIDF-28"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/60?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=TFIDF"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            AULA VIRTUAL DE TECNOLOGIAS DE INFORMACION Y COMUNICACION Trabajo realizado para el Centro de Recursos Pedagógicos CEMSE-CERPI
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            Nancy Juana Peña Tarqui
+        </span>
+
+        <span class="dato-anio">
+            2009
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Similitud coseno. Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>0.1667</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-TFIDF-60">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-TFIDF-60" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="60"
+            data-id-consulta="136"
+            data-metodo="TFIDF">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="60"
+            data-id-consulta="136"
+            data-metodo="TFIDF"
+            data-control="relevancia-TFIDF-60">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-TFIDF-60"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/447?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=TFIDF"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            MODELO DE SISTEMA EXPERTO PARA LA AUDITORÍA DE SISTEMAS INFORMÁTICOS
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            VLADIMIR ALBERTO GUERRA GUERRA
+        </span>
+
+        <span class="dato-anio">
+            2014
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Similitud coseno. Términos coincidentes: informa">
+        
+        Puntaje: <strong>0.1648</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-TFIDF-447">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-TFIDF-447" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="447"
+            data-id-consulta="136"
+            data-metodo="TFIDF">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="447"
+            data-id-consulta="136"
+            data-metodo="TFIDF"
+            data-control="relevancia-TFIDF-447">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-TFIDF-447"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/69?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=TFIDF"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            MODELO DE GESTIÓN DE VULNERABILIDADES TECNOLÓGICAS CON ENFOQUE DEFENSIVO EN INSTITUCIONES DE PENSIONES Y SEGUROS
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            Pascual Yana Chejo
+        </span>
+
+        <span class="dato-anio">
+            2023
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Similitud coseno. Términos coincidentes: informa">
+        
+        Puntaje: <strong>0.1462</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-TFIDF-69">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-TFIDF-69" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="69"
+            data-id-consulta="136"
+            data-metodo="TFIDF">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="69"
+            data-id-consulta="136"
+            data-metodo="TFIDF"
+            data-control="relevancia-TFIDF-69">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-TFIDF-69"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/403?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=TFIDF"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            Sistema de Administración de recursos Humanos Caso: Honorable Cámara de Diputados-Sección Escalafon
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            Almendras Amusquivar, Sergio Deny
+        </span>
+
+        <span class="dato-anio">
+            Año no registrado
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Similitud coseno. Términos coincidentes: recupera">
+        
+        Puntaje: <strong>0.1446</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-TFIDF-403">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-TFIDF-403" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="403"
+            data-id-consulta="136"
+            data-metodo="TFIDF">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="403"
+            data-id-consulta="136"
+            data-metodo="TFIDF"
+            data-control="relevancia-TFIDF-403">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-TFIDF-403"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/63?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=TFIDF"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            METODOLÓGIA DE ADMINISTRACIÓN E IMPLEMENTACIÓN DE REPOSITORIOS DIGITALES PARA LA SEGURIDAD DE LA INFORMACIÓN CLASIFICADA DEL SECTOR GUBERNAMENTAL
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            Nilda Mónica Cutili López
+        </span>
+
+        <span class="dato-anio">
+            2020
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="Similitud coseno. Términos coincidentes: informa">
+        
+        Puntaje: <strong>0.1415</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-TFIDF-63">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-TFIDF-63" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="63"
+            data-id-consulta="136"
+            data-metodo="TFIDF">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="63"
+            data-id-consulta="136"
+            data-metodo="TFIDF"
+            data-control="relevancia-TFIDF-63">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-TFIDF-63"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+
+            
+
+        </div>
+
+        
+        <div class="columna-resultados columna-bm25">
+
+            <h3 class="titulo-columna">
+                Método BM25
+                <span class="contador-columna">
+                    138 coincidencias
+                </span>
+            </h3>
+
+            
+            
+
+            
+
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/34?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BM25"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            AGENTES MÓVILES PARA LA RECUPERACIÓN DE INFORMACIÓN EN BIBLIOTECAS DIGITALES
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            Roberto Carlos Mendoza Mendoza
+        </span>
+
+        <span class="dato-anio">
+            2009
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="BM25 (k1=1.5, b=0.75). Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>6.6620</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BM25-34">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BM25-34" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="34"
+            data-id-consulta="136"
+            data-metodo="BM25">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="34"
+            data-id-consulta="136"
+            data-metodo="BM25"
+            data-control="relevancia-BM25-34">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BM25-34"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/28?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BM25"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            ESTEGANOGRAFÍA APLICADA EN OCULTAMIENTO DE DATOS EN IMÁGENES
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            TORREZ VALDIVIA OSCAR INTI
+        </span>
+
+        <span class="dato-anio">
+            2018
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="BM25 (k1=1.5, b=0.75). Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>5.6372</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BM25-28">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BM25-28" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="28"
+            data-id-consulta="136"
+            data-metodo="BM25">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="28"
+            data-id-consulta="136"
+            data-metodo="BM25"
+            data-control="relevancia-BM25-28">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BM25-28"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/60?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BM25"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            AULA VIRTUAL DE TECNOLOGIAS DE INFORMACION Y COMUNICACION Trabajo realizado para el Centro de Recursos Pedagógicos CEMSE-CERPI
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            Nancy Juana Peña Tarqui
+        </span>
+
+        <span class="dato-anio">
+            2009
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="BM25 (k1=1.5, b=0.75). Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>5.6221</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BM25-60">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BM25-60" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="60"
+            data-id-consulta="136"
+            data-metodo="BM25">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="60"
+            data-id-consulta="136"
+            data-metodo="BM25"
+            data-control="relevancia-BM25-60">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BM25-60"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/44?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BM25"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            CRITERIOS DE EVALUACIÓN DE UN MOTOR DE BÚSQUEDA WEB EN EL ÁREA DE CIENCIAS DE LA COMPUTACIÓN
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            VICTOR HUGO TICONIPA CHEJE
+        </span>
+
+        <span class="dato-anio">
+            2016
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="BM25 (k1=1.5, b=0.75). Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>5.5809</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BM25-44">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BM25-44" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="44"
+            data-id-consulta="136"
+            data-metodo="BM25">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="44"
+            data-id-consulta="136"
+            data-metodo="BM25"
+            data-control="relevancia-BM25-44">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BM25-44"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/24?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BM25"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            MODELO BASADO EN INTELIGENCIA ARTIFICIAL PARA LA DETECCIÓN DE CIBERACOSO
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            MONICA MAMANI APAZA
+        </span>
+
+        <span class="dato-anio">
+            2020
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="BM25 (k1=1.5, b=0.75). Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>5.4902</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BM25-24">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BM25-24" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="24"
+            data-id-consulta="136"
+            data-metodo="BM25">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="24"
+            data-id-consulta="136"
+            data-metodo="BM25"
+            data-control="relevancia-BM25-24">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BM25-24"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/43?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BM25"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            BUSCADOR INTELIGENTE BASADO EN EL COMPORTAMIENTO SEMÁNTICO Y LENGUAJE NATURAL EN LA WEB
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            JAVIER ALEJANDRO CHÁVEZ ARCE
+        </span>
+
+        <span class="dato-anio">
+            2016
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="BM25 (k1=1.5, b=0.75). Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>5.1253</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BM25-43">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BM25-43" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="43"
+            data-id-consulta="136"
+            data-metodo="BM25">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="43"
+            data-id-consulta="136"
+            data-metodo="BM25"
+            data-control="relevancia-BM25-43">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BM25-43"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/190?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BM25"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            ENTORNO VIRTUAL DE APRENDIZAJE INTERACTIVO PARA COMPUTACION EN EL AREA RURAL DE CAQUIAVIRI
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            Luis Alberto Calle Castillo
+        </span>
+
+        <span class="dato-anio">
+            2013
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="BM25 (k1=1.5, b=0.75). Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>4.1774</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BM25-190">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BM25-190" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="190"
+            data-id-consulta="136"
+            data-metodo="BM25">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="190"
+            data-id-consulta="136"
+            data-metodo="BM25"
+            data-control="relevancia-BM25-190">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BM25-190"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/179?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BM25"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            SISTEMA EXPERTO WEB PARA LA DETERMINACIÓN DE IMPUESTOS NACIONALES DE CONTRIBUYENTES
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            TANYA TAMARA ROCHA VASQUEZ
+        </span>
+
+        <span class="dato-anio">
+            2013
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="BM25 (k1=1.5, b=0.75). Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>4.1676</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BM25-179">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BM25-179" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="179"
+            data-id-consulta="136"
+            data-metodo="BM25">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="179"
+            data-id-consulta="136"
+            data-metodo="BM25"
+            data-control="relevancia-BM25-179">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BM25-179"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/403?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BM25"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            Sistema de Administración de recursos Humanos Caso: Honorable Cámara de Diputados-Sección Escalafon
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            Almendras Amusquivar, Sergio Deny
+        </span>
+
+        <span class="dato-anio">
+            Año no registrado
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="BM25 (k1=1.5, b=0.75). Términos coincidentes: recupera">
+        
+        Puntaje: <strong>4.1140</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BM25-403">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BM25-403" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="403"
+            data-id-consulta="136"
+            data-metodo="BM25">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="403"
+            data-id-consulta="136"
+            data-metodo="BM25"
+            data-control="relevancia-BM25-403">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BM25-403"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+            
+
+
+
+<article class="tarjeta-resultado">
+
+    
+    <h4 class="titulo-resultado">
+
+        <a href="/documento/186?id_consulta=136&amp;consulta=recuperacion+de+informacion&amp;operador=OR&amp;pagina=1&amp;tamano=10&amp;metodo=BM25"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            “CONTROL Y EVALUACIÓN ALIMENTARIA NUTRICIONAL” CASO: UNIDAD DE ALIMENTACIÓN COMPLEMENTARIA ESCOLAR - GAMLP
+        </a>
+
+    </h4>
+
+    
+    <p class="datos-resultado">
+
+        <span class="dato-autor">
+            ADRIANA GAMBOA LIMACHI
+        </span>
+
+        <span class="dato-anio">
+            2013
+        </span>
+
+    </p>
+
+    
+    
+
+    <p class="puntaje-resultado" title="BM25 (k1=1.5, b=0.75). Términos coincidentes: recupera, informa">
+        
+        Puntaje: <strong>4.0470</strong>
+        
+
+        
+    </p>
+
+    
+
+    
+    
+
+    <div class="evaluacion-resultado">
+
+        <label for="relevancia-BM25-186">
+            Relevancia
+        </label>
+
+        <input type="range" id="relevancia-BM25-186" min="1" max="10" step="1"
+            value="5" class="control-relevancia"
+            data-id-documento="186"
+            data-id-consulta="136"
+            data-metodo="BM25">
+
+        <output class="valor-relevancia">
+            5
+        </output>
+
+        <button type="button" class="boton boton-pequeno boton-guardar-relevancia"
+            data-id-documento="186"
+            data-id-consulta="136"
+            data-metodo="BM25"
+            data-control="relevancia-BM25-186">
+            Guardar
+        </button>
+
+    </div>
+
+    
+    <p
+        class="estado-juicio"
+        data-estado-id="relevancia-BM25-186"
+        aria-live="polite"
+    >
+        
+            Sin evaluar
+        
+    </p>
+
+</article>
+            
+
+            
+
+        </div>
+
+    </div>
+
+    
+    
+
+
+
+
+
+
+<div class="paginacion">
+
+    
+    <form
+        method="GET"
+        action="/busqueda"
+        class="paginacion-tamano"
+    >
+
+        <input type="hidden" name="consulta" value="recuperacion de informacion">
+        <input type="hidden" name="operador" value="OR">
+
+        
+        <input type="hidden" name="id_consulta" value="136">
+        
+
+        <label for="selector-tamano">Resultados por página:</label>
+
+        <select
+            id="selector-tamano"
+            name="tamano"
+            onchange="this.form.submit()"
+        >
+            
+            <option value="10" selected>
+                10
+            </option>
+            
+            <option value="20" >
+                20
+            </option>
+            
+            <option value="50" >
+                50
+            </option>
+            
+            <option value="100" >
+                100
+            </option>
+            
+            <option value="200" >
+                200
+            </option>
+            
+            <option value="500" >
+                500
+            </option>
+            
+        </select>
+
+        <noscript>
+            <button type="submit" class="boton boton-pequeno boton-secundario">
+                Aplicar
+            </button>
+        </noscript>
+
+    </form>
+
+    
+    <p class="paginacion-resumen">
+        Página <strong>1</strong> de
+        <strong>14</strong>
+    </p>
+
+    
+    
+
+    <nav class="paginacion-controles" aria-label="Paginación de resultados">
+
+        
+        
+
+        <span class="boton boton-pequeno boton-deshabilitado">&laquo; Primera</span>
+        <span class="boton boton-pequeno boton-deshabilitado">&lsaquo; Anterior</span>
+
+        
+
+        
+        
+        
+
+        
+
+        
+
+            
+
+            <span class="boton boton-pequeno boton-pagina-actual" aria-current="page">
+                1
+            </span>
+
+            
+
+        
+
+            
+
+            <a
+                class="boton boton-pequeno boton-secundario"
+                href="/busqueda?consulta=recuperacion+de+informacion&amp;operador=OR&amp;id_consulta=136&amp;tamano=10&amp;pagina=2"
+            >
+                2
+            </a>
+
+            
+
+        
+
+            
+
+            <a
+                class="boton boton-pequeno boton-secundario"
+                href="/busqueda?consulta=recuperacion+de+informacion&amp;operador=OR&amp;id_consulta=136&amp;tamano=10&amp;pagina=3"
+            >
+                3
+            </a>
+
+            
+
+        
+
+        
+            
+            <span class="paginacion-puntos">&hellip;</span>
+            
+
+            <a
+                class="boton boton-pequeno boton-secundario"
+                href="/busqueda?consulta=recuperacion+de+informacion&amp;operador=OR&amp;id_consulta=136&amp;tamano=10&amp;pagina=14"
+            >14</a>
+        
+
+        
+        
+
+        <a
+            class="boton boton-pequeno boton-secundario"
+            href="/busqueda?consulta=recuperacion+de+informacion&amp;operador=OR&amp;id_consulta=136&amp;tamano=10&amp;pagina=2"
+            title="Página siguiente"
+        >
+            Siguiente &rsaquo;
+        </a>
+
+        <a
+            class="boton boton-pequeno boton-secundario"
+            href="/busqueda?consulta=recuperacion+de+informacion&amp;operador=OR&amp;id_consulta=136&amp;tamano=10&amp;pagina=14"
+            title="Última página"
+        >
+            Última &raquo;
+        </a>
+
+        
+
+    </nav>
+
+    
+    <form
+        method="GET"
+        action="/busqueda"
+        class="paginacion-ir"
+    >
+
+        <input type="hidden" name="consulta" value="recuperacion de informacion">
+        <input type="hidden" name="operador" value="OR">
+        <input type="hidden" name="tamano" value="10">
+
+        
+        <input type="hidden" name="id_consulta" value="136">
+        
+
+        <label for="ir-a-pagina">Ir a la página:</label>
+
+        <select id="ir-a-pagina" name="pagina" onchange="this.form.submit()">
+            
+            <option value="1" selected>
+                1
+            </option>
+            
+            <option value="2" >
+                2
+            </option>
+            
+            <option value="3" >
+                3
+            </option>
+            
+            <option value="4" >
+                4
+            </option>
+            
+            <option value="5" >
+                5
+            </option>
+            
+            <option value="6" >
+                6
+            </option>
+            
+            <option value="7" >
+                7
+            </option>
+            
+            <option value="8" >
+                8
+            </option>
+            
+            <option value="9" >
+                9
+            </option>
+            
+            <option value="10" >
+                10
+            </option>
+            
+            <option value="11" >
+                11
+            </option>
+            
+            <option value="12" >
+                12
+            </option>
+            
+            <option value="13" >
+                13
+            </option>
+            
+            <option value="14" >
+                14
+            </option>
+            
+        </select>
+
+        <noscript>
+            <button type="submit" class="boton boton-pequeno boton-secundario">
+                Ir
+            </button>
+        </noscript>
+
+    </form>
+
+    
+
+</div>
+
+    
+    
+
+    <div class="barra-evaluacion">
+
+        <div class="texto-evaluacion">
+            <strong>Evaluación de la consulta</strong>
+            &mdash; marque la relevancia (1 a 10) de cada trabajo que
+            conozca. Un documento se considera relevante con
+            <strong>7 o más</strong>.
+        </div>
+
+        <div class="progreso-evaluacion">
+            Evaluados:
+            <strong class="contador-evaluados">
+                0
+            </strong>
+        </div>
+
+        <a
+            class="boton boton-primario"
+            href="/evaluacion/consulta/136"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            Ver métricas de esta consulta
+        </a>
+
+    </div>
+
+    
+
+</section>
+
+
+
+
+
+    </main>
+
+    
+    <footer class="pie">
+
+        <p>
+            Prototipo de tesis &mdash;
+            Evaluación comparativa de los métodos Booleano, TF-IDF y BM25.
+        </p>
+
+        <p class="pie-detalle">
+            Carrera de Informática &mdash; Universidad Mayor de San Andrés
+        </p>
+
+    </footer>
+
+    
+    <script src="/static/js/app.js"></script>
+    
+
+</body>
+</html>

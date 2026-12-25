@@ -1,0 +1,111 @@
+@startuml 17_paquetes
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Paquetes - Arquitectura en capas del código fuente
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Diagrama de paquetes - Estructura del proyecto
+
+skinparam shadowing false
+skinparam package {
+    BackgroundColor #F8FAFD
+    BorderColor #1F4E79
+}
+
+package "apps.web - Presentación" {
+    package "routes_usuarios" as RUsr
+    package "routes_busqueda" as RBus
+    package "routes_documentos" as RDoc
+    package "routes_evaluacion" as REva
+    package "templates\n(vistas HTML)" as Tpl
+    package "static\n(css, js)" as Static
+}
+
+package "apps.busqueda - Motores de recuperación" {
+    package "preprocesamiento" as Pre
+    package "base\n(MotorBusqueda)" as Base
+    package "booleano" as Bool
+    package "tfidf" as Tfidf
+    package "bm25" as Bm25
+    package "comparador" as Comp
+}
+
+package "apps.documentos - Gestión documental" {
+    package "repositorio_documentos" as Repo
+    package "duplicados" as Dup
+    package "precarga_formulario" as Prec
+    package "importacion_excel" as Excel
+    package "metadatos_pdf" as Meta
+    package "extraccion_pdf" as Extr
+    package "validacion_pdf" as Val
+    package "nombres" as Nomb
+}
+
+package "apps.evaluacion - Evaluación" {
+    package "repositorio_evaluacion" as RepoE
+    package "metricas" as Met
+    package "estadistica" as Est
+}
+
+package "apps.usuarios - Usuarios" {
+    package "repositorio_usuarios" as RepoU
+}
+
+package "apps.db - Acceso a datos" {
+    package "conexion_bd" as DbConn
+}
+
+database "PostgreSQL\ntesis_busquedav01" as BD
+folder "storage/\n(pdf, importaciones)" as Storage
+
+' Dependencias entre capas y paquetes.
+Tpl ..> RUsr
+Tpl ..> RBus
+Tpl ..> RDoc
+Tpl ..> REva
+Static ..> Tpl
+
+RUsr ..> RepoU
+RBus ..> Comp
+RBus ..> RepoE
+RBus ..> Repo
+RDoc ..> Prec
+RDoc ..> Repo
+RDoc ..> Dup
+RDoc ..> Excel
+REva ..> RepoE
+REva ..> Met
+REva ..> Est
+
+Comp ..> Base
+Comp ..> Bool
+Comp ..> Tfidf
+Comp ..> Bm25
+Comp ..> Pre
+Bool ..> Base
+Tfidf ..> Base
+Bm25 ..> Base
+Base ..> Pre
+
+Prec ..> Dup
+Prec ..> Repo
+Prec ..> Meta
+Prec ..> Extr
+Prec ..> Val
+Meta ..> Extr
+Meta ..> Nomb
+Excel ..> Dup
+Excel ..> Repo
+
+RepoE ..> DbConn
+Met ..> RepoE
+Met ..> DbConn
+Est ..> Met
+RepoU ..> DbConn
+Repo ..> DbConn
+Dup ..> DbConn
+DbConn --> BD
+Extr ..> Storage
+
+@enduml

@@ -1,0 +1,28 @@
+CAPITULO IV: PRUEBAS Y RESULTADOS ANÁLISIS DE RESULTADOS Y CONTRASTACIÓN DE LA HIPÓTESIS RESULTADOS EXPERIMENTALES Y DISCUSION RESUMEN Introducción Este capítulo presenta los resultados de la evaluación experimental de los tres métodos de ranking sobre el corpus de trabajos de grado.
+En esta versión inicial se utilizan datos ficticios (simulados) generados de forma coherente con el diseño experimental, con el fin de ilustrar el flujo completo de cálculo de métricas, agregación, pruebas estadísticas y contrastación de hipótesis.
+En la fase final de la tesis estos datos serán reemplazados por los resultados reales obtenidos del prototipo y de los juicios de relevancia emitidos por evaluadores.
+Configuración experimental simuladaMétricas y evaluación de calidad (web-site QEM) Se simulan 20 consultas de prueba y un corpus de 40 documentos.
+Para cada consulta se generan listas de resultados de los tres métodos (top-10) y juicios de relevancia binarios (relevante / no relevante) con tasas de acierto diferenciadas que reflejan el comportamiento esperado teórico: BM25 > TF-IDF > Booleano en la mayoría de las consultas de lenguaje natural.
+Pruebas Resultados por método (datos simulados) La Tabla 4.1 resume las métricas promedio (sobre las 20 consultas) obtenidas en la simulación: Método Precisión media Recall medio F1 medio Booleano TF-IDF Tabla 4.1.
+Métricas promedio simuladas por método (20 consultas) Se observa que BM25 obtiene los valores más altos en las tres métricas, seguido de TFIDF y, en último lugar, el método Booleano.
+La precisión media de BM25 (0.72) supera el umbral de 0.65 planteado en la hipótesis específica He1;
+la de TF-IDF (0.61) supera el umbral de 0.55 de He2;
+y el Booleano se sitúa claramente por debajo de ambos.
+Pruebas Análisis estadístico (datos simulados) La prueba de Friedman aplicada a los valores de F1 por consulta produce un estadístico significativo (p < 0.01 en la simulación), lo que permite rechazar la hipótesis nula de igualdad de efectividad entre los tres métodos.
+Las comparaciones post-hoc indican diferencias significativas entre BM25 y Booleano, entre TF-IDF y Booleano, y una diferencia moderada pero consistente entre BM25 y TF-IDF a favor de BM25.
+Pruebas Contrastación de hipótesis (datos simulados) A la luz de los resultados simulados: H1 (hipótesis general): se acepta provisionalmente.
+BM25 presenta una efectividad superior medida por precisión, recall y F1.
+He1: se acepta.
+BM25 cativas entre los métodos.
+Estos resultados son coherentes con la literatura de IR y con las propiedades teóricas de BM25 (saturación de frecuencia y normalización por longitud).
+Deben confirmarse con los datos reales del prototipo y con un mayor número de juicios de relevancia independientes.
+Pruebas Discusión El método Booleano, al no producir ranking y depender de la exactitud de la expresión lógica, tiende a recuperar conjuntos pequeños de alta precisión cuando la consulta es muy específica, pero falla en recall cuando los términos no coinciden exactamente.
+TFIDF mejora el ranking y el equilibrio precisión-recall, aunque puede verse afectado por documentos muy largos o por términos con frecuencias extremas.
+BM25 corrige estas debilidades y obtiene el mejor balance en el escenario simulado.
+Para el repositorio de trabajos de grado de Informática de la UMSA, los resultados sugieren que la adopción de BM25 (o de un ranking híbrido que lo incorpore) mejoraría la efectividad de la búsqueda respecto a un enfoque puramente booleano o a una implementación TF-IDF básica.
+El prototipo desarrollado permite validar esta afirmación de forma reproducible y constituye un aporte práctico inmediato para la mejora del sistema de búsqueda institucional.
+Pruebas Limitaciones del análisis simulado Los datos de este capítulo son ficticios y tienen únicamente carácter ilustrativo.
+Las magnitudes exactas de las métricas, los valores p y los tamaños del efecto cambiarán cuando se ejecute el protocolo completo sobre el corpus real y con juicios de relevancia emitidos por evaluadores humanos.
+El diseño experimental, las métricas y el procedimiento de contratación de hipótesis permanecen válidos y serán aplicados sin modificación en la fase final.
+Pruebas Conclusiones parciales del capítulo El marco experimental y el prototipo diseñados permiten una evaluación rigurosa y reproducible de los tres métodos.
+Los resultados simulados apoyan la hipótesis de superioridad de BM25 y cución del experimento definitivo.

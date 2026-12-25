@@ -1,0 +1,199 @@
+@startuml 13_entidad_relacion
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Entidad-Relación (modelo físico PostgreSQL)
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Diagrama Entidad-Relación - Base tesis_busquedav01
+
+skinparam linetype ortho
+skinparam shadowing false
+
+hide circle
+skinparam classAttributeIconSize 0
+
+entity "documentos" as DOC {
+  * id_documento : BIGSERIAL <<PK>>
+  --
+  titulo_original : VARCHAR(1000)
+  titulo_normalizado : VARCHAR(1000)
+  tipo_trabajo_original : VARCHAR(150)
+  tipo_trabajo_normalizado : VARCHAR(150)
+  nivel_academico : VARCHAR(20) <<CHECK>>
+  programa_postgrado_original : VARCHAR(300)
+  anio_publicacion : SMALLINT <<CHECK>>
+  resumen_original : TEXT
+  resumen_normalizado : TEXT
+  palabras_clave_original : VARCHAR(1000)
+  palabras_clave_normalizadas : VARCHAR(1000)
+  abstract_original : TEXT
+  keywords_original : VARCHAR(1000)
+  objetivo_general_original : TEXT
+  hipotesis_original : TEXT
+  resultados_original : TEXT
+  conclusiones_original : TEXT
+  texto_busqueda_combinado : TEXT
+  nombre_archivo_original : VARCHAR(300)
+  ruta_archivo : VARCHAR(500)
+  codigo_biblioteca_original : VARCHAR(200) <<UQ>>
+  codigo_biblioteca_normalizado : VARCHAR(200) <<UQ>>
+  hash_sha256 : CHAR(64) <<UQ parcial>>
+  huella_metadatos : CHAR(64)
+  estado_registro : VARCHAR(20) <<CHECK>>
+  estado_completitud : VARCHAR(20) <<CHECK>>
+  origen_registro : VARCHAR(20) <<CHECK>>
+  finalidad_academica_original : VARCHAR(500)
+  ubicacion_original : VARCHAR(200)
+  requiere_revision_manual : BOOLEAN
+  observaciones_procesamiento : TEXT
+  fecha_registro : TIMESTAMPTZ
+  fecha_hora_ultima_actualizacion : TIMESTAMPTZ
+  * id_importacion : BIGINT <<FK>>
+}
+
+entity "personas" as PER {
+  * id_persona : BIGSERIAL <<PK>>
+  --
+  nombre_completo : VARCHAR(300)
+  nombre_normalizado : VARCHAR(300) <<IDX>>
+  fecha_registro : TIMESTAMPTZ
+}
+
+entity "documento_personas" as DP {
+  * id_documento_persona : BIGSERIAL <<PK>>
+  --
+  * id_documento : BIGINT <<FK>>
+  * id_persona : BIGINT <<FK>>
+  rol : VARCHAR(20) <<CHECK>>
+  designacion_original : VARCHAR(150)
+  orden : SMALLINT
+}
+
+entity "usuarios" as USU {
+  * id_usuario : BIGSERIAL <<PK>>
+  --
+  tipo_usuario : VARCHAR(20) <<CHECK>>
+  nombre_visible : VARCHAR(150)
+  correo_electronico : VARCHAR(150)
+  numero_celular : VARCHAR(30)
+  fecha_registro : TIMESTAMPTZ
+}
+
+entity "sesiones_usuario" as SES {
+  * id_sesion : BIGSERIAL <<PK>>
+  --
+  * id_usuario : BIGINT <<FK>>
+  identificador_sesion : VARCHAR(64)
+  direccion_ip : VARCHAR(45)
+  agente_usuario : VARCHAR(300)
+  fecha_ingreso : TIMESTAMPTZ
+}
+
+entity "consultas" as CON {
+  * id_consulta : BIGSERIAL <<PK>>
+  --
+  * id_usuario : BIGINT <<FK>>
+  id_sesion : BIGINT <<FK>>
+  texto_consulta_original : VARCHAR(300)
+  texto_consulta_normalizado : VARCHAR(300)
+  parametros_booleano : JSONB
+  parametros_tfidf : JSONB
+  parametros_bm25 : JSONB
+  limite_resultados : SMALLINT
+  umbral_relevancia : SMALLINT
+  total_documentos_repositorio : INTEGER
+  consulta_evaluada : BOOLEAN
+  fecha_consulta : TIMESTAMPTZ
+}
+
+entity "resultados_busqueda" as RES {
+  * id_resultado : BIGSERIAL <<PK>>
+  --
+  * id_consulta : BIGINT <<FK>>
+  * id_documento : BIGINT <<FK>>
+  metodo : VARCHAR(20) <<CHECK>>
+  posicion : SMALLINT
+  puntaje : DOUBLE PRECISION
+  detalle : TEXT
+}
+
+entity "juicios_relevancia" as JUI {
+  * id_juicio : BIGSERIAL <<PK>>
+  --
+  * id_consulta : BIGINT <<FK>>
+  * id_documento : BIGINT <<FK>>
+  * id_usuario : BIGINT <<FK>>
+  relevancia : SMALLINT <<CHECK 1..10>>
+  metodo_observado : VARCHAR(20)
+  cantidad_modificaciones : INTEGER
+  fecha_juicio : TIMESTAMPTZ
+}
+
+entity "metricas_evaluacion" as MET {
+  * id_metrica : BIGSERIAL <<PK>>
+  --
+  * id_consulta : BIGINT <<FK>>
+  metodo : VARCHAR(20) <<CHECK>>
+  precision : DOUBLE PRECISION
+  recall : DOUBLE PRECISION
+  f1 : DOUBLE PRECISION
+  verdaderos_positivos : SMALLINT
+  falsos_positivos : SMALLINT
+  falsos_negativos : SMALLINT
+  umbral_relevancia : SMALLINT
+  fecha_calculo : TIMESTAMPTZ
+}
+
+entity "importaciones_excel" as IMP {
+  * id_importacion : BIGSERIAL <<PK>>
+  --
+  * id_usuario : BIGINT <<FK>>
+  nombre_archivo : VARCHAR(300)
+  total_filas : INTEGER
+  filas_importadas : INTEGER
+  filas_duplicadas : INTEGER
+  filas_completadas : INTEGER
+  filas_con_error : INTEGER
+  detalle_resultado : JSONB
+  fecha_importacion : TIMESTAMPTZ
+}
+
+' ---------------------------------------------------------------------------
+' RELACIONES
+' ---------------------------------------------------------------------------
+DOC ||--o{ DP : "1: tiene participantes"
+PER ||--o{ DP : "1: participa en"
+DOC }o--o{ PER : "mediante documento_personas"
+
+USU ||--o{ SES : "1: inicia sesiones"
+USU ||--o{ CON : "1: realiza consultas"
+SES |o--o{ CON : "0..1: sesión de la consulta"
+USU ||--o{ JUI : "1: emite juicios"
+USU ||--o{ IMP : "1: realiza importaciones"
+
+CON ||--o{ RES : "1: produce resultados"
+DOC ||--o{ RES : "1: aparece en resultados"
+CON ||--o{ JUI : "1: recibe juicios"
+DOC ||--o{ JUI : "1: se evalúa"
+CON ||--o{ MET : "1: tiene métricas"
+
+IMP |o--o{ DOC : "0..1: origen importado"
+
+note right of DOC
+  Restricciones únicas parciales:
+  - uq_documentos_hash_sha256
+    (WHERE hash_sha256 IS NOT NULL)
+  - uq_documentos_codigo_biblioteca
+    (WHERE codigo_biblioteca_normalizado IS NOT NULL)
+  - un solo AUTOR por documento
+    (uq_documento_un_autor)
+end note
+
+note right of JUI
+  Un juicio es por (consulta, documento, usuario),
+  NO por método: el mismo documento tiene
+  el mismo juicio en las tres columnas.
+end note
+
+@enduml

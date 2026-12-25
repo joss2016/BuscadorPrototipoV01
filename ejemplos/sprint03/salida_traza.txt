@@ -1,0 +1,802 @@
+
+==============================================================================
+PASO 1. TEXTO ORIGINAL DE LOS DOCUMENTOS
+==============================================================================
+Cada documento guarda en la columna texto_busqueda_combinado la
+concatenación normalizada de sus campos: título, tipo de trabajo,
+nivel académico, autor, resumen, palabras clave, año, programa de
+postgrado, abstract y keywords.
+
+En este ejemplo, para poder verificar los cálculos a mano,
+se usan 5 documentos con textos cortos.
+
+  [d1] Redes neuronales para clasificación
+       autor: Ana Quispe   año: 2020
+       texto: redes neuronales aprendizaje profundo clasificacion imagenes
+
+  [d2] Redes de computadoras
+       autor: Luis Mamani   año: 2021
+       texto: redes computadoras protocolos tcp ip seguridad perimetral
+
+  [d3] Visión artificial con redes convolucionales
+       autor: Carla Soria   año: 2022
+       texto: redes convolucionales vision artificial reconocimiento patrones
+
+  [d4] Bases de datos relacionales
+       autor: Pedro Ticona   año: 2023
+       texto: bases datos relacionales sql consultas optimizacion indices
+
+  [d5] Recuperación de información
+       autor: María Chura   año: 2024
+       texto: recuperacion informacion modelos vectoriales probabilisticos evaluacion
+
+  Documentos: 5
+  Palabras totales (aproximadas): 32
+
+==============================================================================
+PASO 2. PREPROCESAMIENTO
+==============================================================================
+El preprocesamiento es IDÉNTICO para los tres métodos.
+Se aplica al texto de los documentos y a la consulta.
+
+ETAPAS:
+  2.1 Normalización: minúsculas, sin tildes, sin puntuación.
+  2.2 Tokenización: separar en palabras.
+  2.3 Stopwords: eliminar palabras vacías.
+  2.4 (solo consulta) Reducción morfológica del término.
+
+------------------------------------------------------------------------------
+2.1. NORMALIZACIÓN
+------------------------------------------------------------------------------
+  Original:       Redes Neuronales: Aprendizaje Profundo (2020)
+  Normalizado:    redes neuronales aprendizaje profundo 2020
+
+  Reglas aplicadas, en este orden:
+    1. Descomponer Unicode (NFD) y quitar marcas diacríticas.
+       'Neuronales' -> 'Neuronales' (sin cambio de letras)
+       'clasificación' -> 'clasificacion'
+    2. Convertir a minúsculas.
+    3. Reemplazar por espacio todo lo que no sea letra, dígito
+       o guion. Se conserva el guion para 'tf-idf' y 'bm25'.
+    4. Colapsar espacios repetidos.
+
+------------------------------------------------------------------------------
+2.2. TOKENIZACIÓN
+------------------------------------------------------------------------------
+  Se divide por espacios y se descartan los tokens de un
+  solo carácter, que no discriminan nada.
+
+  [d1]
+       normalizado: redes neuronales aprendizaje profundo clasificacion imagenes
+       tokens (6): ['redes', 'neuronales', 'aprendizaje', 'profundo', 'clasificacion', 'imagenes']
+
+  [d2]
+       normalizado: redes computadoras protocolos tcp ip seguridad perimetral
+       tokens (7): ['redes', 'computadoras', 'protocolos', 'tcp', 'ip', 'seguridad', 'perimetral']
+
+  [d3]
+       normalizado: redes convolucionales vision artificial reconocimiento patrones
+       tokens (6): ['redes', 'convolucionales', 'vision', 'artificial', 'reconocimiento', 'patrones']
+
+  [d4]
+       normalizado: bases datos relacionales sql consultas optimizacion indices
+       tokens (7): ['bases', 'datos', 'relacionales', 'sql', 'consultas', 'optimizacion', 'indices']
+
+  [d5]
+       normalizado: recuperacion informacion modelos vectoriales probabilisticos evaluacion
+       tokens (6): ['recuperacion', 'informacion', 'modelos', 'vectoriales', 'probabilisticos', 'evaluacion']
+
+
+------------------------------------------------------------------------------
+2.3. ELIMINACIÓN DE PALABRAS VACÍAS (STOPWORDS)
+------------------------------------------------------------------------------
+  Lista de palabras vacías: 111 términos.
+  Incluye artículos, preposiciones y conectores:
+    de, del, la, las, el, los, y, o, no, para, con, sin, ...
+
+  IMPORTANTE para la consulta:
+    'y', 'o' y 'no' son palabras vacías, por lo que se eliminan
+    del texto indexado y del texto de la consulta en TF-IDF y BM25.
+    El motor Booleano las intercepta ANTES de ese paso y las
+    interpreta como operadores lógicos (ver paso 4 y paso 9).
+
+  [d1] 6 términos: ['redes', 'neuronales', 'aprendizaje', 'profundo', 'clasificacion', 'imagenes']
+  [d2] 7 términos: ['redes', 'computadoras', 'protocolos', 'tcp', 'ip', 'seguridad', 'perimetral']
+  [d3] 6 términos: ['redes', 'convolucionales', 'vision', 'artificial', 'reconocimiento', 'patrones']
+  [d4] 7 términos: ['bases', 'datos', 'relacionales', 'sql', 'consultas', 'optimizacion', 'indices']
+  [d5] 6 términos: ['recuperacion', 'informacion', 'modelos', 'vectoriales', 'probabilisticos', 'evaluacion']
+
+------------------------------------------------------------------------------
+2.4. REDUCCIÓN MORFOLÓGICA (SOLO EN LA CONSULTA)
+------------------------------------------------------------------------------
+  Los documentos se indexan con los términos completos.
+  La consulta se reduce para alcanzar variantes:
+
+    redes              -> rede
+    neuronales         -> neuronale
+    sistemas           -> sistema
+    informacion        -> informa
+    clasificacion      -> clasifica
+    convolucionales    -> convolucionale
+    datos              -> dato
+
+  Reglas: quita -s, -es (solo tras consonante), -cion,
+  -mente, -idad, -ico, -ica, -ivo, -iva.
+
+  Consulta original:  'redes neuronales'
+  Términos extraídos: ['rede', 'neuronale']
+
+  OBSERVACIÓN: 'redes' -> 'rede' no es una palabra del español,
+  pero sí una raíz ESTABLE. Lo importante no es que la raíz sea
+  correcta morfológicamente, sino que todas las formas del mismo
+  lexema se reduzcan igual.
+
+==============================================================================
+PASO 3. ÍNDICE INVERTIDO Y LONGITUDES
+==============================================================================
+El índice invertido es la estructura central de la recuperación.
+
+  índice[termino] = { id_documento: frecuencia_en_ese_documento }
+
+Es la 'matriz' que se construye UNA sola vez por consulta y se
+comparte entre los tres motores, para que la comparación sea
+justa: los tres ven exactamente los mismos datos.
+
+
+------------------------------------------------------------------------------
+3.1. LONGITUD DE CADA DOCUMENTO (|d|)
+------------------------------------------------------------------------------
+    d1: |d| = 6 términos
+    d2: |d| = 7 términos
+    d3: |d| = 6 términos
+    d4: |d| = 7 términos
+    d5: |d| = 6 términos
+
+  Total de términos: 32
+  Longitud promedio (avgdl): 6.4000
+
+------------------------------------------------------------------------------
+3.2. ÍNDICE INVERTIDO COMPLETO
+------------------------------------------------------------------------------
+  Términos distintos: 30
+
+    aprendizaje          -> {d1:1}
+    artificial           -> {d3:1}
+    bases                -> {d4:1}
+    clasificacion        -> {d1:1}
+    computadoras         -> {d2:1}
+    consultas            -> {d4:1}
+    convolucionales      -> {d3:1}
+    datos                -> {d4:1}
+    evaluacion           -> {d5:1}
+    imagenes             -> {d1:1}
+    indices              -> {d4:1}
+    informacion          -> {d5:1}
+    ip                   -> {d2:1}
+    modelos              -> {d5:1}
+    neuronales           -> {d1:1}
+    optimizacion         -> {d4:1}
+    patrones             -> {d3:1}
+    perimetral           -> {d2:1}
+    probabilisticos      -> {d5:1}
+    profundo             -> {d1:1}
+    protocolos           -> {d2:1}
+    reconocimiento       -> {d3:1}
+    recuperacion         -> {d5:1}
+    redes                -> {d1:1, d2:1, d3:1}
+    relacionales         -> {d4:1}
+    seguridad            -> {d2:1}
+    sql                  -> {d4:1}
+    tcp                  -> {d2:1}
+    vectoriales          -> {d5:1}
+    vision               -> {d3:1}
+
+------------------------------------------------------------------------------
+3.3. FRECUENCIA DE DOCUMENTO (df) DE CADA TÉRMINO
+------------------------------------------------------------------------------
+  df(t) = número de documentos que contienen el término t.
+  Es la base del IDF: un término raro pesa más que uno común.
+
+    df(aprendizaje         ) = 1
+    df(artificial          ) = 1
+    df(bases               ) = 1
+    df(clasificacion       ) = 1
+    df(computadoras        ) = 1
+    df(consultas           ) = 1
+    df(convolucionales     ) = 1
+    df(datos               ) = 1
+    df(evaluacion          ) = 1
+    df(imagenes            ) = 1
+    df(indices             ) = 1
+    df(informacion         ) = 1
+    df(ip                  ) = 1
+    df(modelos             ) = 1
+    df(neuronales          ) = 1
+    df(optimizacion        ) = 1
+    df(patrones            ) = 1
+    df(perimetral          ) = 1
+    df(probabilisticos     ) = 1
+    df(profundo            ) = 1
+    df(protocolos          ) = 1
+    df(reconocimiento      ) = 1
+    df(recuperacion        ) = 1
+    df(redes               ) = 3
+    df(relacionales        ) = 1
+    df(seguridad           ) = 1
+    df(sql                 ) = 1
+    df(tcp                 ) = 1
+    df(vectoriales         ) = 1
+    df(vision              ) = 1
+
+==============================================================================
+PASO 4. MOTOR BOOLEANO
+==============================================================================
+El modelo booleano NO produce un ranking: un documento cumple
+o no cumple la expresión lógica.
+
+OPERADORES RECONOCIDOS:
+    AND  (o Y)   intersección
+    OR   (o O)   unión
+    NOT  (o NO)  exclusión
+    +  &&  |  ||  -   equivalentes simbólicos
+
+OPERADOR POR DEFECTO: OR
+  Se usa OR por defecto para que el método devuelva un conjunto
+  de tamaño comparable a TF-IDF y BM25. Con AND estricto, la
+  mayoría de las consultas devolvería muy pocos documentos y el
+  recall sería casi siempre cero, lo que impediría comparar.
+
+IMPORTANTE: el operador por defecto es un PARÁMETRO del motor
+Booleano. No afecta a TF-IDF ni a BM25 (ver paso 9).
+
+------------------------------------------------------------------------------
+4.1. ANÁLISIS DE LA CONSULTA
+------------------------------------------------------------------------------
+  Consulta: 'redes neuronales'
+
+    TERMINO    rede
+    TERMINO    neuronale
+
+------------------------------------------------------------------------------
+4.2. CONJUNTO DE DOCUMENTOS POR TÉRMINO
+------------------------------------------------------------------------------
+  Para cada término se buscan los documentos que lo contienen.
+  Se admiten prefijos para cubrir plurales:
+  'rede' (de la consulta) alcanza 'redes' (del documento).
+
+    término 'rede' -> documentos [1, 2, 3]
+    término 'neuronale' -> documentos [1]
+
+  Universo de documentos: [1, 2, 3, 4, 5]
+
+------------------------------------------------------------------------------
+4.3. EVALUACIÓN DE LA EXPRESIÓN (operador por defecto OR)
+------------------------------------------------------------------------------
+  Al no haber operadores explícitos, se aplica OR entre los
+  dos términos:
+
+    {d1, d2, d3}  UNION  {d1}  =  {d1, d2, d3}
+
+  RESULTADO (ordenado por cantidad de términos coincidentes):
+
+    posición 1: d1 puntaje=2.0
+       Redes neuronales para clasificación
+       Términos coincidentes: 2 (rede, neuronale); cobertura del documento: 33.33%. Operador: OR
+    posición 2: d3 puntaje=1.0
+       Visión artificial con redes convolucionales
+       Términos coincidentes: 1 (rede); cobertura del documento: 16.67%. Operador: OR
+    posición 3: d2 puntaje=1.0
+       Redes de computadoras
+       Términos coincidentes: 1 (rede); cobertura del documento: 14.29%. Operador: OR
+
+------------------------------------------------------------------------------
+4.4. LA MISMA CONSULTA CON OPERADORES EXPLÍCITOS
+------------------------------------------------------------------------------
+  'redes y neuronales'
+      elementos: [('TERMINO', 'rede'), ('OPERADOR', 'AND'), ('TERMINO', 'neuronale')]
+      documentos recuperados: [1]
+
+  'redes o neuronales'
+      elementos: [('TERMINO', 'rede'), ('OPERADOR', 'OR'), ('TERMINO', 'neuronale')]
+      documentos recuperados: [1, 3, 2]
+
+  'redes no neuronales'
+      elementos: [('TERMINO', 'rede'), ('OPERADOR', 'NOT'), ('TERMINO', 'neuronale')]
+      documentos recuperados: [3, 2]
+
+  OBSERVACIÓN CLAVE:
+    'redes y neuronales' -> solo d1, porque AND exige que el
+    documento contenga AMBOS términos.
+    'redes no neuronales' -> d2 y d3 (tienen 'redes' pero no
+    'neuronales').
+
+------------------------------------------------------------------------------
+4.5. CÓMO SE ORDENA SI NO HAY RANKING
+------------------------------------------------------------------------------
+  El modelo booleano no define un orden. Para poder mostrar una
+  columna utilizable, se ordena por:
+
+    1. Cantidad de términos de la consulta presentes (mayor a menor).
+    2. A igual cantidad, COBERTURA del documento:
+         cobertura = coincidencias / |d|
+       Un documento corto que contiene ambos términos es más
+       específico que uno largo.
+    3. Identificador, para que el orden sea determinista.
+
+  El puntaje mostrado es la cantidad de términos coincidentes.
+  La cobertura aparece en el detalle (tooltip en la interfaz).
+
+==============================================================================
+PASO 5. MOTOR TF-IDF
+==============================================================================
+FÓRMULAS:
+
+  tf(t,d)   = f(t,d) / |d|
+  idf(t)    = ln( (N + 1) / (df(t) + 1) ) + 1
+  peso      = tf * idf
+  sim(q,d)  = (q · d) / (|q| * |d|)      (similitud coseno)
+
+  N = número de documentos del repositorio.
+
+------------------------------------------------------------------------------
+5.1. IDF DE CADA TÉRMINO DE LA CONSULTA
+------------------------------------------------------------------------------
+  N = 5
+
+  'rede'
+      df = 3
+      idf = ln((5 + 1) / (3 + 1)) + 1
+          = ln(1.500000) + 1
+          = 0.405465 + 1
+          = 1.405465
+
+  'neuronale'
+      df = 1
+      idf = ln((5 + 1) / (1 + 1)) + 1
+          = ln(3.000000) + 1
+          = 1.098612 + 1
+          = 2.098612
+
+
+------------------------------------------------------------------------------
+5.2. PESO TF-IDF DE CADA TÉRMINO EN CADA DOCUMENTO
+------------------------------------------------------------------------------
+  Término 'rede' (idf = 1.405465):
+      d1: f=1, |d|=6, tf=1/6=0.166667, peso=0.166667*1.405465=0.234244
+      d2: f=1, |d|=7, tf=1/7=0.142857, peso=0.142857*1.405465=0.200781
+      d3: f=1, |d|=6, tf=1/6=0.166667, peso=0.166667*1.405465=0.234244
+
+  Término 'neuronale' (idf = 2.098612):
+      d1: f=1, |d|=6, tf=1/6=0.166667, peso=0.166667*2.098612=0.349769
+
+
+------------------------------------------------------------------------------
+5.3. NORMA DEL VECTOR DE LA CONSULTA
+------------------------------------------------------------------------------
+  El peso de cada término en la consulta es su idf.
+
+  |q| = sqrt(1.405465^2 + 2.098612^2)
+      = sqrt(6.379506)
+      = 2.525768
+
+------------------------------------------------------------------------------
+5.4. SIMILITUD COSENO
+------------------------------------------------------------------------------
+  d1 (Redes neuronales para clasificación)
+      contribución de 'rede': idf * peso = 1.405465 * 0.234244 = 0.329222
+      contribución de 'neuronale': idf * peso = 2.098612 * 0.349769 = 0.734029
+      producto escalar = 1.063251
+      |d| (norma del vector) = 0.816432
+      |q| = 2.525768
+      sim = 1.063251 / (2.525768 * 0.816432)
+          = 0.515611
+
+  d3 (Visión artificial con redes convolucionales)
+      contribución de 'rede': idf * peso = 1.405465 * 0.234244 = 0.329222
+      producto escalar = 0.329222
+      |d| (norma del vector) = 0.816432
+      |q| = 2.525768
+      sim = 0.329222 / (2.525768 * 0.816432)
+          = 0.159652
+
+  d2 (Redes de computadoras)
+      contribución de 'rede': idf * peso = 1.405465 * 0.200781 = 0.282190
+      producto escalar = 0.282190
+      |d| (norma del vector) = 0.761314
+      |q| = 2.525768
+      sim = 0.282190 / (2.525768 * 0.761314)
+          = 0.146752
+
+
+------------------------------------------------------------------------------
+5.5. ORDEN FINAL
+------------------------------------------------------------------------------
+    posición 1: d1 sim=0.515611
+    posición 2: d3 sim=0.159652
+    posición 3: d2 sim=0.146752
+
+==============================================================================
+PASO 6. MOTOR BM25
+==============================================================================
+FÓRMULA:
+
+                f(t,d) * (k1 + 1)
+  BM25 = Σ idf * ------------------------------------------
+                f(t,d) + k1 * (1 - b + b * |d| / avgdl)
+
+  idf(t) = ln( (N - df + 0.5) / (df + 0.5) + 1 )
+
+  PARÁMETROS: k1 = 1.5, b = 0.75
+  (valores clásicos de Robertson y Zaragoza)
+
+------------------------------------------------------------------------------
+6.1. PARÁMETROS DEL CORPUS
+------------------------------------------------------------------------------
+  N = 5
+  avgdl = 6.400000
+  k1 = 1.5
+  b  = 0.75
+
+------------------------------------------------------------------------------
+6.2. IDF DE CADA TÉRMINO
+------------------------------------------------------------------------------
+  'rede'
+      df = 3
+      idf = ln((5 - 3 + 0.5) / (3 + 0.5) + 1)
+          = ln(0.714286 + 1)
+          = 0.538997
+
+      NOTA: se suma 1 dentro del logaritmo para evitar IDF
+      negativos cuando un término aparece en más de la mitad
+      del repositorio.
+
+  'neuronale'
+      df = 1
+      idf = ln((5 - 1 + 0.5) / (1 + 0.5) + 1)
+          = ln(3.000000 + 1)
+          = 1.386294
+
+      NOTA: se suma 1 dentro del logaritmo para evitar IDF
+      negativos cuando un término aparece en más de la mitad
+      del repositorio.
+
+
+------------------------------------------------------------------------------
+6.3. CONTRIBUCIÓN DE CADA TÉRMINO EN CADA DOCUMENTO
+------------------------------------------------------------------------------
+  Término 'rede' (idf = 0.538997):
+      d1: f=1, |d|=6, avgdl=6.40
+          normalización = 1 - 0.75 + 0.75 * (6/6.40)
+                        = 0.953125
+          factor = (1 * 2.5) / (1 + 1.5 * 0.953125)
+                 = 1.028939
+          aporte = 0.538997 * 1.028939 = 0.554594
+      d2: f=1, |d|=7, avgdl=6.40
+          normalización = 1 - 0.75 + 0.75 * (7/6.40)
+                        = 1.070312
+          factor = (1 * 2.5) / (1 + 1.5 * 1.070312)
+                 = 0.959520
+          aporte = 0.538997 * 0.959520 = 0.517178
+      d3: f=1, |d|=6, avgdl=6.40
+          normalización = 1 - 0.75 + 0.75 * (6/6.40)
+                        = 0.953125
+          factor = (1 * 2.5) / (1 + 1.5 * 0.953125)
+                 = 1.028939
+          aporte = 0.538997 * 1.028939 = 0.554594
+
+  Término 'neuronale' (idf = 1.386294):
+      d1: f=1, |d|=6, avgdl=6.40
+          normalización = 1 - 0.75 + 0.75 * (6/6.40)
+                        = 0.953125
+          factor = (1 * 2.5) / (1 + 1.5 * 0.953125)
+                 = 1.028939
+          aporte = 1.386294 * 1.028939 = 1.426412
+
+
+------------------------------------------------------------------------------
+6.4. PUNTAJE TOTAL POR DOCUMENTO
+------------------------------------------------------------------------------
+    d1: 1.981007
+    d3: 0.554594
+    d2: 0.517178
+
+------------------------------------------------------------------------------
+6.5. COMPARACIÓN CON TF-IDF
+------------------------------------------------------------------------------
+  BM25 se diferencia de TF-IDF en dos puntos:
+
+    1. SATURACIÓN DE LA FRECUENCIA.
+       En TF-IDF, duplicar la frecuencia duplica el peso.
+       En BM25, pasar de 1 a 2 apariciones importa mucho;
+       de 10 a 11, casi nada. El factor f/(f + k1*...) tiende
+       a k1+1 cuando f crece.
+
+    2. NORMALIZACIÓN SUAVE POR LONGITUD.
+       TF-IDF divide directamente por |d|. BM25 aplica
+       (1 - b + b*|d|/avgdl), que penaliza los documentos largos
+       de forma gradual, no proporcional.
+
+==============================================================================
+PASO 7. CÁLCULO DE MÉTRICAS
+==============================================================================
+Se necesita un juicio humano de relevancia por documento.
+En el prototipo, el usuario asigna un valor de 1 a 10 y se
+considera RELEVANTE si es mayor o igual al umbral (por defecto 7).
+
+------------------------------------------------------------------------------
+7.1. JUICIOS DEL USUARIO (escala 1 a 10, umbral 7)
+------------------------------------------------------------------------------
+    d1: juicio=9  -> RELEVANTE
+    d2: juicio=2  -> no relevante
+    d3: juicio=8  -> RELEVANTE
+    d4: juicio=1  -> no relevante
+    d5: juicio=3  -> no relevante
+
+  Conjunto relevante (Rel) = [1, 3]
+
+------------------------------------------------------------------------------
+7.2. CONJUNTOS RECUPERADOS POR CADA MÉTODO
+------------------------------------------------------------------------------
+    BOOLEANO  R = [1, 2, 3]
+    TFIDF     R = [1, 2, 3]
+    BM25      R = [1, 2, 3]
+
+------------------------------------------------------------------------------
+7.3. VERDADEROS POSITIVOS, FALSOS POSITIVOS Y FALSOS NEGATIVOS
+------------------------------------------------------------------------------
+  VP = recuperados que son relevantes.
+  FP = recuperados que NO son relevantes.
+  FN = relevantes que NO fueron recuperados.
+
+  BOOLEANO
+      VP = [1, 3]  -> 2
+      FP = [2]  -> 1
+      FN = []  -> 0
+
+      Precisión = VP / (VP + FP) = 2 / (2 + 1)
+                = 0.666667
+
+      Recall    = VP / (VP + FN) = 2 / (2 + 0)
+                = 1.000000
+
+      F1        = 2 * P * R / (P + R)
+                = 2 * 0.666667 * 1.000000 / (0.666667 + 1.000000)
+                = 0.800000
+
+  TFIDF
+      VP = [1, 3]  -> 2
+      FP = [2]  -> 1
+      FN = []  -> 0
+
+      Precisión = VP / (VP + FP) = 2 / (2 + 1)
+                = 0.666667
+
+      Recall    = VP / (VP + FN) = 2 / (2 + 0)
+                = 1.000000
+
+      F1        = 2 * P * R / (P + R)
+                = 2 * 0.666667 * 1.000000 / (0.666667 + 1.000000)
+                = 0.800000
+
+  BM25
+      VP = [1, 3]  -> 2
+      FP = [2]  -> 1
+      FN = []  -> 0
+
+      Precisión = VP / (VP + FP) = 2 / (2 + 1)
+                = 0.666667
+
+      Recall    = VP / (VP + FN) = 2 / (2 + 0)
+                = 1.000000
+
+      F1        = 2 * P * R / (P + R)
+                = 2 * 0.666667 * 1.000000 / (0.666667 + 1.000000)
+                = 0.800000
+
+
+------------------------------------------------------------------------------
+7.4. RESUMEN
+------------------------------------------------------------------------------
+    Método              P          R         F1
+    BOOLEANO       0.6667     1.0000     0.8000
+    TFIDF          0.6667     1.0000     0.8000
+    BM25           0.6667     1.0000     0.8000
+
+------------------------------------------------------------------------------
+7.5. MEDIA MACRO
+------------------------------------------------------------------------------
+  Cada CONSULTA aporta un dato al promedio, no cada documento.
+  Con una sola consulta, el promedio es el valor de esa consulta.
+
+  Con varias consultas, por ejemplo 3 consultas con F1 de BM25:
+    0.80, 0.67, 0.75  ->  media = (0.80 + 0.67 + 0.75) / 3 = 0.74
+
+  El recall y el F1 solo promedian las consultas en las que son
+  calculables. Si en una consulta no hubo relevantes conocidos,
+  esa consulta no entra en el promedio de recall (no se cuenta
+  como cero, porque el problema es del conjunto de evaluación).
+
+==============================================================================
+PASO 8. CONTRASTE ESTADÍSTICO DE LA HIPÓTESIS
+==============================================================================
+HIPÓTESIS:
+  'BM25 presenta una efectividad superior a Booleano y TF-IDF'
+
+UNIDAD DE ANÁLISIS: la CONSULTA.
+  Si se usara el documento, los datos no serían independientes
+  (el mismo documento aparece en los tres métodos) y la prueba
+  estadística no sería válida.
+
+DISEÑO: medidas repetidas. Los tres métodos se aplican sobre
+las mismas consultas y el mismo repositorio.
+
+------------------------------------------------------------------------------
+8.1. DATOS DE EJEMPLO (F1 de 8 consultas por método)
+------------------------------------------------------------------------------
+    Consulta     Booleano     TF-IDF       BM25
+    1                0.30       0.48       0.72
+    2                0.42       0.55       0.80
+    3                0.38       0.52       0.76
+    4                0.35       0.50       0.78
+    5                0.40       0.53       0.81
+    6                0.28       0.45       0.70
+    7                0.45       0.58       0.85
+    8                0.33       0.51       0.74
+
+------------------------------------------------------------------------------
+8.2. PRUEBA DE FRIEDMAN
+------------------------------------------------------------------------------
+  H0: los tres métodos tienen el mismo desempeño medio.
+  H1: al menos uno difiere.
+
+  POR QUÉ FRIEDMAN Y NO ANOVA:
+    Las métricas están acotadas en [0, 1] y con 20 a 50 consultas
+    no se puede suponer normalidad. Friedman es no paramétrico.
+
+  Estadístico chi-cuadrado = 16.000000
+  Grados de libertad       = 2
+  n (consultas)            = 8
+  p-valor                  = 0.00033546
+  alpha                    = 0.05
+
+  RESULTADO: diferencia significativa (p < alpha)
+
+------------------------------------------------------------------------------
+8.3. WILCOXON POR PARES
+------------------------------------------------------------------------------
+  Solo se ejecuta si Friedman resultó significativo.
+  Compara cada par de métodos, consulta por consulta.
+
+  BM25 vs TFIDF
+      n = 8
+      estadístico W = 0.000000
+      p-valor = 0.00781250
+      diferencia media = 0.255000
+
+  BM25 vs BOOLEANO
+      n = 8
+      estadístico W = 0.000000
+      p-valor = 0.00781250
+      diferencia media = 0.406250
+
+  TFIDF vs BOOLEANO
+      n = 8
+      estadístico W = 0.000000
+      p-valor = 0.00781250
+      diferencia media = 0.151250
+
+
+------------------------------------------------------------------------------
+8.4. AJUSTE DE HOLM-BONFERRONI
+------------------------------------------------------------------------------
+  Al hacer 3 pruebas simultáneas, el riesgo de falso positivo
+  se multiplica. Holm-Bonferroni lo controla sin ser tan
+  conservador como Bonferroni simple.
+
+  PROCEDIMIENTO:
+    1. Ordenar los p-valores de menor a mayor.
+    2. Multiplicar el i-ésimo por (m - i), con i desde 0.
+    3. Retropropagar el máximo, para que el ajuste sea monotónico.
+    4. Truncar en 1.
+
+  p-valores originales: [0.0078125, 0.0078125, 0.0078125]
+  p-valores ajustados:  [0.0234375, 0.0234375, 0.0234375]
+
+    BM25 vs TFIDF: p ajustado = 0.02343750 -> significativa
+    BM25 vs BOOLEANO: p ajustado = 0.02343750 -> significativa
+    TFIDF vs BOOLEANO: p ajustado = 0.02343750 -> significativa
+
+------------------------------------------------------------------------------
+8.5. INTERPRETACIÓN
+------------------------------------------------------------------------------
+  La interpretación automática del panel es ORIENTATIVA.
+  La redacción final corresponde al investigador y debe
+  acompañarse del tamaño del efecto y del contexto.
+
+  Con estos datos:
+    - Friedman es significativo: los métodos no rinden igual.
+    - Wilcoxon confirma que BM25 supera a TF-IDF y a Booleano.
+    - El orden observado es BM25 > TF-IDF > Booleano, que
+      coincide con la hipótesis planteada.
+
+------------------------------------------------------------------------------
+8.6. ADVERTENCIA SOBRE EL TAMAÑO DE LA MUESTRA
+------------------------------------------------------------------------------
+  Con menos de 5 consultas, el contraste no es interpretable.
+  Con pocas consultas, el p-valor de Wilcoxon pierde potencia.
+  Se recomienda un mínimo de 20 a 30 consultas con juicios de
+  relevancia para que el resultado sea defendible ante el jurado.
+
+==============================================================================
+PASO 9. ALCANCE DEL OPERADOR BOOLEANO
+==============================================================================
+PREGUNTA FRECUENTE:
+  ¿El operador booleano de la interfaz afecta a TF-IDF y BM25?
+
+RESPUESTA: NO.
+
+  El operador es un PARÁMETRO EXCLUSIVO del motor Booleano.
+  TF-IDF y BM25 no son modelos booleanos: no aceptan ni
+  entienden expresiones lógicas. Reciben una lista de términos
+  y calculan un puntaje continuo para cada documento.
+
+
+------------------------------------------------------------------------------
+9.1. DEMOSTRACIÓN: MISMA CONSULTA, CUATRO FORMAS
+------------------------------------------------------------------------------
+  Consulta: 'redes neuronales'
+      BOOLEANO -> [1, 2, 3]
+      TFIDF    -> [1, 2, 3]
+      BM25     -> [1, 2, 3]
+
+  Consulta: 'redes y neuronales'
+      BOOLEANO -> [1]
+      TFIDF    -> [1, 2, 3]
+      BM25     -> [1, 2, 3]
+
+  Consulta: 'redes o neuronales'
+      BOOLEANO -> [1, 2, 3]
+      TFIDF    -> [1, 2, 3]
+      BM25     -> [1, 2, 3]
+
+  Consulta: 'redes no neuronales'
+      BOOLEANO -> [2, 3]
+      TFIDF    -> [1, 2, 3]
+      BM25     -> [1, 2, 3]
+
+
+------------------------------------------------------------------------------
+9.2. POR QUÉ TF-IDF Y BM25 NO CAMBIAN
+------------------------------------------------------------------------------
+  Porque en su preprocesamiento 'y', 'o' y 'no' son PALABRAS
+  VACÍAS y se eliminan antes de calcular:
+
+    procesar_texto('redes y neuronales')  -> ['redes', 'neuronales']
+    procesar_texto('redes o neuronales')  -> ['redes', 'neuronales']
+    procesar_texto('redes no neuronales') -> ['redes', 'neuronales']
+
+  Las tres consultas producen la misma lista de términos, por
+  lo que TF-IDF y BM25 devuelven exactamente el mismo resultado.
+
+  El motor Booleano, en cambio, intercepta esas palabras ANTES
+  de eliminarlas como stopwords, porque las reconoce como
+  operadores.
+
+------------------------------------------------------------------------------
+9.3. CONSECUENCIA METODOLÓGICA
+------------------------------------------------------------------------------
+  Para la comparación de la tesis esto es CORRECTO y además
+  necesario:
+
+    - Cada método debe operar según su propia definición.
+    - El Booleano es un modelo de conjuntos: cumple o no cumple.
+    - TF-IDF y BM25 son modelos de ranking: puntúan y ordenan.
+
+  Comparar los tres con la misma consulta es válido porque todos
+  parten del MISMO preprocesamiento y del MISMO índice.
+  La única diferencia es el modelo de ranking, que es
+  precisamente lo que la tesis evalúa.
+
+==============================================================================
+FIN DE LA TRAZA
+==============================================================================

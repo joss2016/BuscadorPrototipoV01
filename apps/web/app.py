@@ -96,6 +96,7 @@ from apps.usuarios.repositorio_usuarios import (  # noqa: E402
 from apps.web.routes_usuarios import bp_usuarios  # noqa: E402
 from apps.web.routes_busqueda import bp_busqueda  # noqa: E402
 from apps.web.routes_documentos import bp_documentos  # noqa: E402
+from apps.web.routes_evaluacion import bp_evaluacion  # noqa: E402
 
 
 # ============================================================================
@@ -167,6 +168,7 @@ def crear_aplicacion():
     aplicacion.register_blueprint(bp_usuarios)
     aplicacion.register_blueprint(bp_busqueda)
     aplicacion.register_blueprint(bp_documentos)
+    aplicacion.register_blueprint(bp_evaluacion)
 
     # ------------------------------------------------------------------------
     # Identificar al usuario antes de cada petición.

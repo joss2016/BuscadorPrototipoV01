@@ -1,0 +1,270 @@
+classDiagram
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Clases (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    class MotorBusqueda {
+        <<abstract>>
+        #nombre : str
+        #documentos : list
+        #indice : dict
+        #longitudes : dict
+        #total_documentos : int
+        #longitud_promedio : float
+        +buscar(consulta, limite) list
+        #_resultado(id_doc, puntaje, posicion, detalle) dict
+    }
+
+    class MotorBooleano {
+        -PALABRAS_OPERADORES : dict
+        -SIMBOLOS_OPERADORES : dict
+        +ultimo_operador_aplicado : str
+        +ultimo_operador_respaldo : str
+        +analizar_consulta(consulta) list
+        +buscar(consulta, limite, operador) list
+        -_evaluar(elementos, operador) tuple
+        +obtener_terminos_de_consulta(consulta) list
+    }
+
+    class MotorTFIDF {
+        +buscar(consulta, limite) list
+        -_calcular_idf(termino) float
+    }
+
+    class MotorBM25 {
+        -k1 : float
+        -b : float
+        +buscar(consulta, limite) list
+        -_calcular_idf(termino) float
+        +obtener_parametros() dict
+    }
+
+    class Preprocesamiento {
+        <<módulo>>
+        +normalizar_texto(texto) str
+        +tokenizar(texto) list
+        +quitar_palabras_vacias(tokens) list
+        +procesar_texto(texto) list
+        +reducir_termino(termino) str
+        +extraer_terminos_consulta(consulta) list
+        +construir_texto_busqueda_combinado(campos) str
+    }
+
+    class Comparador {
+        +ejecutar_busqueda_comparativa(consulta, limite, operador, k1, b, documentos) dict
+        +construir_indice_invertido(documentos) tuple
+        +obtener_posting_compatible(indice, termino) dict
+    }
+
+    class RepositorioDocumentos {
+        <<módulo>>
+        +contar_documentos() int
+        +obtener_documentos(limite) list
+        +obtener_documento_detalle(id) dict
+        +obtener_documento_para_edicion(id) dict
+        +obtener_documentos_para_busqueda() list
+        +guardar_documento(datos, id, origen) tuple
+        +eliminar_documento(id) bool
+        +fusionar_datos(inferior, superior) dict
+    }
+
+    class Duplicados {
+        <<módulo>>
+        +normalizar_codigo_biblioteca(codigo) str
+        +extraer_codigo_de_nombre_archivo(nombre) tuple
+        +calcular_hash_archivo(ruta) str
+        +calcular_huella_metadatos(titulo, autor, anio) str
+        +buscar_duplicado(hash, codigo, huella) dict
+        +normalizar_datos_duplicados(documento) dict
+        +calcular_estado_completitud(datos, tiene_archivo) str
+    }
+
+    class PrecargaFormulario {
+        <<módulo>>
+        +formulario_vacio() dict
+        +resultado_a_formulario(resultado) dict
+        +precargar_desde_pdf(ruta_pdf, codigo) tuple
+    }
+
+    class ImportacionExcel {
+        <<módulo>>
+        +normalizar_cabecera(cabecera) str
+        +construir_mapa_columnas(cabeceras) tuple
+        +leer_filas(ruta, hoja) tuple
+        +fila_a_documento(fila, mapa) dict
+        +importar_excel(ruta, id_usuario, nombre) dict
+    }
+
+    class MetadatosPDF {
+        <<módulo>>
+        +identificar_metadatos(ruta_pdf) dict
+        +identificar_titulo(lineas, programa) dict
+        +identificar_autor(lineas) dict
+        +identificar_tutor(lineas) dict
+        +identificar_tipo_trabajo(texto) dict
+        +identificar_anio(lineas) dict
+        +quitar_comillas_externas(texto) str
+    }
+
+    class PdfUtil {
+        <<módulo>>
+        +validar_pdf(ruta) dict
+        +extraer_texto_pdf(ruta) dict
+    }
+
+    class RepositorioEvaluacion {
+        <<módulo>>
+        +registrar_consulta(...) int
+        +obtener_consulta(id) dict
+        +registrar_resultados(id_consulta, resultados)
+        +obtener_resultados_de_consulta(id_consulta) list
+        +guardar_juicio(id_consulta, id_doc, relevancia, ...)
+        +obtener_juicios(id_consulta, id_usuario) dict
+    }
+
+    class Metricas {
+        <<módulo>>
+        +calcular_conteos(recuperados, relevantes) dict
+        +calcular_precision(vp, fp) float
+        +calcular_recall(vp, fn) float
+        +calcular_f1(precision, recall) float
+        +calcular_metricas_consulta(id_consulta, umbral) dict
+        +resumir_por_metodo(id_usuario, umbral) dict
+    }
+
+    class Estadistica {
+        <<módulo>>
+        +prueba_friedman(datos) dict
+        +prueba_wilcoxon(diferencias) dict
+        +ajuste_holm(p_valores) list
+        +analizar_metrica(valores) dict
+        +interpretar(resultado) str
+    }
+
+    class Documento {
+        +id_documento : bigserial
+        +titulo_original : varchar
+        +titulo_normalizado : varchar
+        +tipo_trabajo_original : varchar
+        +nivel_academico : varchar
+        +anio_publicacion : smallint
+        +resumen_original : text
+        +palabras_clave_original : varchar
+        +codigo_biblioteca_original : varchar
+        +codigo_biblioteca_normalizado : varchar
+        +hash_sha256 : char
+        +huella_metadatos : char
+        +estado_registro : varchar
+        +estado_completitud : varchar
+        +origen_registro : varchar
+        +texto_busqueda_combinado : text
+        +ruta_archivo : varchar
+    }
+
+    class Persona {
+        +id_persona : bigserial
+        +nombre_completo : varchar
+        +nombre_normalizado : varchar
+        +fecha_registro : timestamptz
+    }
+
+    class DocumentoPersona {
+        +id_documento_persona : bigserial
+        +id_documento : bigint
+        +id_persona : bigint
+        +rol : varchar
+        +designacion_original : varchar
+        +orden : smallint
+    }
+
+    class Consulta {
+        +id_consulta : bigserial
+        +id_usuario : bigint
+        +texto_consulta_original : varchar
+        +parametros_booleano : jsonb
+        +parametros_tfidf : jsonb
+        +parametros_bm25 : jsonb
+        +umbral_relevancia : smallint
+        +fecha_consulta : timestamptz
+    }
+
+    class ResultadoBusqueda {
+        +id_resultado : bigserial
+        +id_consulta : bigint
+        +id_documento : bigint
+        +metodo : varchar
+        +posicion : smallint
+        +puntaje : double
+        +detalle : text
+    }
+
+    class JuicioRelevancia {
+        +id_juicio : bigserial
+        +id_consulta : bigint
+        +id_documento : bigint
+        +id_usuario : bigint
+        +relevancia : smallint
+        +metodo_observado : varchar
+        +cantidad_modificaciones : integer
+        +fecha_juicio : timestamptz
+    }
+
+    class MetricaEvaluacion {
+        +id_metrica : bigserial
+        +id_consulta : bigint
+        +metodo : varchar
+        +precision : double
+        +recall : double
+        +f1 : double
+        +verdaderos_positivos : smallint
+        +falsos_positivos : smallint
+        +falsos_negativos : smallint
+    }
+
+    class UsuarioEnt {
+        +id_usuario : bigserial
+        +tipo_usuario : varchar
+        +nombre_visible : varchar
+        +correo_electronico : varchar
+        +fecha_registro : timestamptz
+    }
+
+    class SesionUsuario {
+        +id_sesion : bigserial
+        +id_usuario : bigint
+        +identificador_sesion : varchar
+        +fecha_ingreso : timestamptz
+    }
+
+    MotorBusqueda <|-- MotorBooleano
+    MotorBusqueda <|-- MotorTFIDF
+    MotorBusqueda <|-- MotorBM25
+    MotorBusqueda ..> Preprocesamiento : usa
+    Comparador ..> Preprocesamiento : usa
+    Comparador --> MotorBooleano
+    Comparador --> MotorTFIDF
+    Comparador --> MotorBM25
+
+    PrecargaFormulario ..> Duplicados : detecta duplicados
+    PrecargaFormulario ..> MetadatosPDF : extrae datos
+    PrecargaFormulario ..> PdfUtil : valida y extrae
+    PrecargaFormulario ..> RepositorioDocumentos : fusiona datos
+    ImportacionExcel ..> Duplicados : normaliza códigos
+    ImportacionExcel ..> RepositorioDocumentos : guarda documentos
+
+    Comparador ..> RepositorioDocumentos : obtiene documentos
+    Metricas ..> RepositorioEvaluacion : lee datos
+    Estadistica ..> Metricas : usa valores
+
+    Documento "1" --> "0..*" DocumentoPersona : tiene participantes
+    Persona "1" --> "0..*" DocumentoPersona : participa en
+    Documento "1" --> "0..*" ResultadoBusqueda : aparece en
+    Consulta "1" --> "0..*" ResultadoBusqueda : produce
+    Consulta "1" --> "0..*" JuicioRelevancia : evalúa
+    Documento "1" --> "0..*" JuicioRelevancia : se evalúa en
+    UsuarioEnt "1" --> "0..*" JuicioRelevancia : emite
+    Consulta "1" --> "0..*" MetricaEvaluacion : tiene
+    UsuarioEnt "1" --> "0..*" Consulta : realiza
+    UsuarioEnt "1" --> "0..*" SesionUsuario : inicia

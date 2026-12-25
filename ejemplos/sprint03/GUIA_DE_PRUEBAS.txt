@@ -1,0 +1,697 @@
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+SISTEMA: Comparación de los métodos Booleano, TF-IDF y BM25
+
+DOCUMENTO: GUÍA DE PRUEBAS DEL BUSCADOR
+ARCHIVO: ejemplos/sprint03/GUIA_DE_PRUEBAS.txt
+VERSIÓN: 1.0
+FECHA: 11/12/2026
+
+PROPÓSITO:
+    Procedimiento para verificar, paso a paso, que el buscador funciona
+    correctamente y que cada método aplica sus parámetros como se espera.
+
+    Está pensada para dos usos:
+        1. Pruebas de aceptación antes de una demostración.
+        2. Registro de evidencias para el capítulo de pruebas de la tesis.
+
+CÓMO USARLA:
+    Cada caso tiene: objetivo, procedimiento, resultado esperado y qué
+    debe registrarse como evidencia. Marque cada caso al completarlo.
+===============================================================================
+
+
+================================================================================
+PREPARACIÓN DEL ENTORNO
+================================================================================
+
+P1. Verificar que PostgreSQL esté activo y que la base sea la correcta.
+
+    .venv\\Scripts\\python.exe tools\\estado_bd.py
+
+    Esperado: muestra el conteo de documentos, consultas, resultados,
+    juicios, métricas, usuarios e importaciones.
+
+P2. Verificar que el servidor esté iniciado.
+
+    .venv\\Scripts\\python.exe run_server.py
+
+    Esperado: imprime "SERVIDOR INICIADO" con la URL local y la URL de red.
+
+P3. Comprobar el repositorio.
+
+    Abrir http://127.0.0.1:5000/ingreso y entrar como usuario.
+
+    Ir a "Trabajos" y comprobar que hay documentos con estado
+    COMPLETO y, si los hay, INCOMPLETO.
+
+P4. Verificar los motores sin interfaz (prueba de regresión).
+
+    .venv\\Scripts\\python.exe tools\\probar_motores.py
+
+    Esperado: "TODAS LAS VERIFICACIONES PASARON".
+
+
+================================================================================
+PARTE A. PRUEBAS DE PREPROCESAMIENTO
+================================================================================
+
+--------------------------------------------------------------------------------
+A1. Normalización de tildes y mayúsculas
+--------------------------------------------------------------------------------
+
+OBJETIVO: comprobar que el texto se normaliza igual al indexar y al buscar.
+
+PROCEDIMIENTO:
+    1. Buscar: "RECUPERACIÓN DE INFORMACIÓN"
+    2. Anotar el número de resultados de cada columna.
+    3. Buscar: "recuperacion de informacion"
+    4. Comparar.
+
+ESPERADO:
+    Los mismos resultados en ambas consultas, porque las tildes y las
+    mayúsculas desaparecen en la normalización.
+
+EVIDENCIA:
+    Captura de ambas búsquedas y anotación de los conteos.
+
+--------------------------------------------------------------------------------
+A2. Palabras vacías
+--------------------------------------------------------------------------------
+
+OBJETIVO: comprobar que las stopwords no afectan al resultado.
+
+PROCEDIMIENTO:
+    1. Buscar: "sistemas de información para la gestión"
+    2. Buscar: "sistemas información gestión"
+
+ESPERADO:
+    Resultados equivalentes. Las palabras "de", "para" y "la" se eliminan
+    en ambas consultas.
+
+EVIDENCIA:
+    Conteos de ambas búsquedas.
+
+--------------------------------------------------------------------------------
+A3. Reducción morfológica y plurales
+--------------------------------------------------------------------------------
+
+OBJETIVO: comprobar que la consulta alcanza variantes del documento.
+
+PROCEDIMIENTO:
+    1. Buscar: "sistema"
+    2. Buscar: "sistemas"
+
+ESPERADO:
+    Ambas devuelven documentos que contienen "sistema" y "sistemas",
+    porque la consulta se reduce y el índice admite prefijos.
+
+EVIDENCIA:
+    Comparar los títulos de los primeros resultados.
+
+--------------------------------------------------------------------------------
+A4. Términos compuestos con guion
+--------------------------------------------------------------------------------
+
+OBJETIVO: comprobar que "tf-idf" y "bm25" se conservan como términos.
+
+PROCEDIMIENTO:
+    Buscar: "tf-idf"
+
+ESPERADO:
+    Recupera documentos cuyo texto contiene "tf-idf". El guion no se
+    convierte en espacio.
+
+EVIDENCIA:
+    Anotar los resultados.
+
+
+================================================================================
+PARTE B. PRUEBAS DEL MOTOR BOOLEANO
+================================================================================
+
+--------------------------------------------------------------------------------
+B1. Operador por defecto (OR)
+--------------------------------------------------------------------------------
+
+OBJETIVO: comprobar que sin operadores se aplica OR.
+
+PROCEDIMIENTO:
+    1. En el selector, elegir "OR".
+    2. Buscar: "redes neuronales"
+    3. Anotar la columna Booleano.
+
+ESPERADO:
+    Recupera documentos con "redes" O con "neuronales". El conjunto es
+    amplio.
+
+--------------------------------------------------------------------------------
+B2. Operador AND desde el selector
+--------------------------------------------------------------------------------
+
+OBJETIVO: comprobar el efecto de AND.
+
+PROCEDIMIENTO:
+    1. Elegir "AND" en el selector.
+    2. Buscar la misma consulta.
+
+ESPERADO:
+    Menos resultados que con OR: solo los que contienen AMBOS términos.
+    TF-IDF y BM25 NO cambian (ver D1).
+
+EVIDENCIA:
+    Captura con las tres columnas para OR y para AND. Comparar solo la
+    columna Booleano.
+
+--------------------------------------------------------------------------------
+B3. Operadores escritos en la consulta
+--------------------------------------------------------------------------------
+
+OBJETIVO: comprobar que "y", "o" y "no" se interpretan como operadores.
+
+PROCEDIMIENTO:
+    Buscar sucesivamente:
+        "redes y neuronales"
+        "redes o neuronales"
+        "redes no neuronales"
+
+ESPERADO en la columna Booleano:
+        "y"  -> solo documentos con ambos términos (intersección)
+        "o"  -> documentos con cualquiera (unión)
+        "no" -> documentos con "redes" que NO tienen "neuronales"
+
+ESPERADO en TF-IDF y BM25:
+        Las tres consultas devuelven LO MISMO, porque "y", "o" y "no" son
+        stopwords para esos métodos.
+
+EVIDENCIA:
+    Captura de las tres búsquedas. Es la evidencia de la Parte 9 de la
+    guía del buscador.
+
+--------------------------------------------------------------------------------
+B4. Operadores simbólicos
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    Buscar: "redes + neuronales"   (AND)
+    Buscar: "redes | neuronales"   (OR)
+    Buscar: "redes - neuronales"   (NOT)
+
+ESPERADO:
+    Mismo comportamiento que con las palabras.
+
+--------------------------------------------------------------------------------
+B5. NOT al inicio de la consulta
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    Buscar: "no neuronales"
+
+ESPERADO:
+    Recupera los documentos del universo que NO contienen "neuronales".
+    La negación se aplica sobre el conjunto completo porque no hay
+    conjunto previo.
+
+--------------------------------------------------------------------------------
+B6. Orden de los resultados booleanos
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    1. Buscar una consulta de dos términos con OR.
+    2. Pasar el cursor sobre el puntaje de cada resultado.
+
+ESPERADO:
+    El primero tiene puntaje 2 (contiene ambos términos). Los siguientes
+    tienen puntaje 1 y aparecen ordenados por cobertura: primero el
+    documento más corto.
+
+EVIDENCIA:
+    Captura del tooltip con la cobertura.
+
+
+================================================================================
+PARTE C. PRUEBAS DE TF-IDF Y BM25
+================================================================================
+
+--------------------------------------------------------------------------------
+C1. El término raro pesa más
+--------------------------------------------------------------------------------
+
+OBJETIVO: comprobar el efecto del IDF.
+
+PROCEDIMIENTO:
+    Buscar un término común (por ejemplo "sistema") y luego uno raro
+    (por ejemplo "bayesiano").
+
+ESPERADO:
+    El término raro devuelve menos documentos y con puntajes TF-IDF más
+    altos por documento, porque su IDF es mayor.
+
+--------------------------------------------------------------------------------
+C2. Saturación de BM25 frente a TF-IDF
+--------------------------------------------------------------------------------
+
+OBJETIVO: comprobar la diferencia entre frecuencias lineal y saturada.
+
+PROCEDIMIENTO:
+    Buscar un término que aparezca muchas veces en un documento largo.
+    Comparar la posición de ese documento en TF-IDF y en BM25.
+
+ESPERADO:
+    BM25 tiende a colocarlo más abajo que TF-IDF, porque no premia la
+    repetición en documentos largos.
+
+EVIDENCIA:
+    Captura de ambas columnas.
+
+--------------------------------------------------------------------------------
+C3. Los puntajes tienen sentido
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    Buscar cualquier consulta.
+
+ESPERADO:
+    - TF-IDF: puntajes entre 0 y 1 (similitud coseno).
+    - BM25: puntajes mayores que 0, sin techo fijo.
+    - Booleano: puntaje entero (cantidad de términos coincidentes).
+
+--------------------------------------------------------------------------------
+C4. Consulta sin coincidencias
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    Buscar: "xyzabc término inexistente"
+
+ESPERADO:
+    Las tres columnas vacías con el mensaje "Sin resultados para este
+    método". No debe producir error.
+
+
+================================================================================
+PARTE D. EL OPERADOR Y LOS TRES MÉTODOS
+================================================================================
+
+--------------------------------------------------------------------------------
+D1. El operador NO afecta a TF-IDF ni a BM25
+--------------------------------------------------------------------------------
+
+OBJETIVO: verificar la conclusión de la Parte 9 de la guía.
+
+PROCEDIMIENTO:
+    1. Buscar "redes neuronales" con OR. Anotar las columnas TF-IDF y BM25.
+    2. Buscar "redes neuronales" con AND. Anotar las mismas columnas.
+    3. Comparar.
+
+ESPERADO:
+    TF-IDF y BM25 devuelven los mismos documentos y los mismos puntajes
+    en ambos casos. Solo cambia la columna Booleano.
+
+EVIDENCIA:
+    Esta prueba es la evidencia central de que la comparación es válida.
+
+--------------------------------------------------------------------------------
+D2. Verificación directa en la base
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    .venv\\Scripts\\python.exe tools\\probar_operadores_metodos.py
+
+ESPERADO:
+    La última sección del script muestra:
+        TFIDF: IDÉNTICOS en las 4 consultas
+        BM25:  IDÉNTICOS en las 4 consultas
+
+EVIDENCIA:
+    Salida del script.
+
+
+================================================================================
+PARTE E. REGISTRO DE LA CONSULTA
+================================================================================
+
+--------------------------------------------------------------------------------
+E1. Cada consulta se guarda
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    1. Realizar una búsqueda.
+    2. Ir al panel de métricas y abrir el detalle de esa consulta.
+
+ESPERADO:
+    La consulta aparece con su texto, fecha, umbral y los resultados de
+    los tres métodos.
+
+--------------------------------------------------------------------------------
+E2. Parámetros registrados
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    Consultar la base:
+
+    SELECT id_consulta, texto_consulta_original,
+           parametros_booleano, parametros_bm25
+    FROM consultas ORDER BY id_consulta DESC LIMIT 1;
+
+ESPERADO:
+    parametros_booleano incluye el operador y los términos aplicados.
+    parametros_bm25 incluye k1, b, N y avgdl.
+
+    Esto demuestra que el experimento es REPRODUCIBLE.
+
+--------------------------------------------------------------------------------
+E3. Los resultados conservan el orden
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+
+    SELECT metodo, posicion, puntaje, id_documento
+    FROM resultados_busqueda
+    WHERE id_consulta = <id>
+    ORDER BY metodo, posicion;
+
+ESPERADO:
+    Cada método tiene sus posiciones desde 1, sin huecos ni duplicados.
+
+
+================================================================================
+PARTE F. EVALUACIÓN DE RELEVANCIA
+================================================================================
+
+--------------------------------------------------------------------------------
+F1. Guardar un juicio
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    1. Realizar una búsqueda.
+    2. En una tarjeta, mover el control a 9 y pulsar Guardar.
+
+ESPERADO:
+    El botón cambia a "Guardado", el texto pasa a
+    "Evaluado: 9/10 — relevante" y el contador "Evaluados" aumenta.
+
+--------------------------------------------------------------------------------
+F2. El juicio persiste
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    Recargar la página y repetir la misma consulta.
+
+ESPERADO:
+    El control aparece con el valor 9 y el texto "Evaluado: 9/10".
+
+--------------------------------------------------------------------------------
+F3. Modificar un juicio
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    Cambiar el valor a 4 y guardar.
+
+ESPERADO:
+    El texto pasa a "Evaluado: 4/10 — no relevante".
+
+    En la base, cantidad_modificaciones se incrementa:
+
+    SELECT relevancia, cantidad_modificaciones
+    FROM juicios_relevancia
+    WHERE id_consulta = <id> AND id_documento = <doc>;
+
+--------------------------------------------------------------------------------
+F4. Rechazo de valores inválidos
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO (avanzado, desde consola):
+    Enviar relevancia = 50 a /evaluacion/relevancia.
+
+ESPERADO:
+    Código 400 con el mensaje "La relevancia debe estar entre 1 y 10".
+
+--------------------------------------------------------------------------------
+F5. El juicio es independiente del método
+--------------------------------------------------------------------------------
+
+OBJETIVO: comprobar la decisión de diseño clave.
+
+PROCEDIMIENTO:
+    1. Evaluar un documento con 9 desde la columna BM25.
+    2. Observar la misma tarjeta en la columna TF-IDF y en Booleano.
+
+ESPERADO:
+    Las tres muestran el mismo juicio (9/10), porque el juicio se guarda
+    por (consulta, documento), no por método.
+
+EVIDENCIA:
+    Captura de las tres columnas con el mismo documento evaluado.
+
+
+================================================================================
+PARTE G. MÉTRICAS
+================================================================================
+
+--------------------------------------------------------------------------------
+G1. Cálculo manual verificable
+--------------------------------------------------------------------------------
+
+OBJETIVO: comprobar que las métricas son correctas.
+
+PROCEDIMIENTO:
+    1. Realizar una búsqueda.
+    2. Evaluar TODOS los documentos que aparecen en las tres columnas,
+       asignando 9 o 10 a los relevantes y 1 o 2 a los no relevantes.
+    3. Abrir "Ver métricas de esta consulta".
+    4. Anotar VP, FP, FN de cada método.
+    5. Calcular a mano:
+           P = VP / (VP + FP)
+           R = VP / (VP + FN)
+           F1 = 2PR / (P + R)
+    6. Comparar con lo que muestra el panel.
+
+ESPERADO:
+    Coincidencia exacta.
+
+EVIDENCIA:
+    Captura del panel y hoja de cálculo con la verificación manual.
+    Esta es la prueba más importante de todo el sistema.
+
+--------------------------------------------------------------------------------
+G2. Caso sin relevantes
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    Evaluar todos los documentos con valores menores que 7.
+
+ESPERADO:
+    Precisión = 0.000.
+    Recall y F1 muestran "no calculable" (no 0).
+
+--------------------------------------------------------------------------------
+G3. Promedio con varias consultas
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    1. Realizar tres consultas distintas y evaluarlas.
+    2. Abrir el panel general.
+
+ESPERADO:
+    Cada método muestra el promedio de sus tres valores por consulta
+    (media macro), no un promedio por documento.
+
+--------------------------------------------------------------------------------
+G4. Filtro por umbral
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    En el panel, elegir "Relevante si >= 5" y luego ">= 9".
+
+ESPERADO:
+    Las métricas cambian, porque cambia el conjunto de documentos
+    considerados relevantes. Esto demuestra la sensibilidad al umbral.
+
+
+================================================================================
+PARTE H. ESTADÍSTICA
+================================================================================
+
+--------------------------------------------------------------------------------
+H1. Muestra insuficiente
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    Con menos de 5 consultas evaluadas, abrir el panel.
+
+ESPERADO:
+    El contraste muestra:
+        "Se necesitan al menos 5 consultas evaluadas..."
+    y no se ejecutan Wilcoxon.
+
+--------------------------------------------------------------------------------
+H2. Contraste con datos suficientes
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    Con 5 o más consultas evaluadas, abrir el panel.
+
+ESPERADO:
+    - Tabla de Friedman con estadístico, gl, n, p-valor y resultado.
+    - Si es significativo: tabla de Wilcoxon por pares con p ajustado.
+    - Texto orientativo de interpretación.
+
+--------------------------------------------------------------------------------
+H3. Verificación de la estadística sin base de datos
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    .venv\\Scripts\\python.exe tools\\probar_evaluacion.py
+
+ESPERADO:
+    Todas las pruebas pasan, incluida la de Friedman con datos claros,
+    la de Wilcoxon y la de Holm.
+
+--------------------------------------------------------------------------------
+H4. Coherencia del resultado
+--------------------------------------------------------------------------------
+
+COMPROBAR:
+    - Si Friedman NO es significativo, no aparece tabla de Wilcoxon.
+    - El p-valor ajustado de Holm es siempre mayor o igual al original.
+    - Los p-valores están entre 0 y 1.
+
+
+================================================================================
+PARTE I. PRUEBAS DE CARGA E INTEGRIDAD
+================================================================================
+
+--------------------------------------------------------------------------------
+I1. Bloqueo de duplicado por hash
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    Cargar dos veces el mismo PDF.
+
+ESPERADO:
+    La segunda vez, el formulario se abre con un aviso de que el trabajo
+    ya existe y los datos del registro existente. No se crea otro.
+
+--------------------------------------------------------------------------------
+I2. Bloqueo de duplicado por código
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    Cargar un PDF cuyo nombre sea el código de un trabajo ya registrado
+    (por ejemplo, T.1526.pdf).
+
+ESPERADO:
+    Aviso de código de biblioteca existente y formulario en modo edición.
+
+--------------------------------------------------------------------------------
+I3. Protección de evidencia experimental
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    1. Buscar un término.
+    2. Ir a "Trabajos" e intentar eliminar un documento que apareció en
+       los resultados.
+
+ESPERADO:
+    La eliminación se RECHAZA con un mensaje que explica que el
+    documento tiene resultados o evaluaciones asociadas.
+
+    IMPORTANTE: no debe producir un error 500.
+
+--------------------------------------------------------------------------------
+I4. Suite completa de regresión
+--------------------------------------------------------------------------------
+
+PROCEDIMIENTO:
+    Ejecutar en orden:
+        tools\\probar_motores.py
+        tools\\probar_importacion.py
+        tools\\probar_evaluacion.py
+        tools\\probar_carga.py
+
+ESPERADO:
+    Todas terminan con "TODAS LAS PRUEBAS PASARON".
+
+EVIDENCIA:
+    Guardar la salida de las cuatro ejecuciones como anexo de pruebas.
+
+
+================================================================================
+PLANTILLA DE REGISTRO DE PRUEBAS
+================================================================================
+
+Copiar esta tabla en el capítulo de pruebas de la tesis y completarla.
+
+    CASO   DESCRIPCIÓN                        RESULTADO   OBSERVACIONES
+    ----   --------------------------------   ---------   --------------
+    A1     Normalización tildes               [ ] OK
+    A2     Palabras vacías                    [ ] OK
+    A3     Plurales                           [ ] OK
+    A4     Términos con guion                 [ ] OK
+    B1     Booleano OR por defecto            [ ] OK
+    B2     Booleano AND                       [ ] OK
+    B3     Operadores y/o/no                  [ ] OK
+    B4     Operadores simbólicos              [ ] OK
+    B5     NOT al inicio                      [ ] OK
+    B6     Orden del Booleano                 [ ] OK
+    C1     IDF de término raro                [ ] OK
+    C2     Saturación BM25                    [ ] OK
+    C3     Rangos de puntaje                  [ ] OK
+    C4     Consulta sin resultados            [ ] OK
+    D1     Operador no afecta a TFIDF/BM25    [ ] OK
+    D2     Verificación en consola            [ ] OK
+    E1     Consulta registrada                [ ] OK
+    E2     Parámetros reproducibles           [ ] OK
+    E3     Orden de resultados                [ ] OK
+    F1     Guardar juicio                     [ ] OK
+    F2     Persistencia del juicio            [ ] OK
+    F3     Modificar juicio                   [ ] OK
+    F4     Rechazo de valor inválido          [ ] OK
+    F5     Juicio independiente del método    [ ] OK
+    G1     Cálculo manual de métricas         [ ] OK
+    G2     Caso sin relevantes                [ ] OK
+    G3     Media macro                        [ ] OK
+    G4     Filtro por umbral                  [ ] OK
+    H1     Muestra insuficiente               [ ] OK
+    H2     Contraste completo                 [ ] OK
+    H3     Estadística verificada             [ ] OK
+    H4     Coherencia del resultado           [ ] OK
+    I1     Duplicado por hash                 [ ] OK
+    I2     Duplicado por código               [ ] OK
+    I3     Protección de evidencia            [ ] OK
+    I4     Regresión completa                 [ ] OK
+
+
+================================================================================
+RECOMENDACIONES PARA LA EVALUACIÓN DEFINITIVA
+================================================================================
+
+1. CONJUNTO DE CONSULTAS.
+   Definir entre 20 y 30 consultas ANTES de evaluar, para no elegirlas
+   en función de los resultados. Guardarlas en un documento aparte.
+
+2. JUICIOS DE RELEVANCIA.
+   Evaluar TODOS los documentos que aparecen en las tres columnas, no
+   solo los primeros. Si un documento aparece en las tres, se evalúa una
+   sola vez (el sistema lo hace automáticamente).
+
+3. CRITERIO DE RELEVANCIA.
+   Documentar el criterio: qué significa 9, qué significa 5, qué
+   significa 2. Un jurado puede preguntar por la subjetividad.
+
+4. REGISTRO DE FECHAS.
+   Anotar cuándo se realizó cada sesión de evaluación. El sistema guarda
+   la fecha automáticamente en cada juicio.
+
+5. NO MODIFICAR EL REPOSITORIO DURANTE LA EVALUACIÓN.
+   Añadir o quitar documentos cambia el IDF y, por tanto, los resultados.
+   Si hay que hacerlo, anotar la fecha y el total de documentos.
+
+6. EXPORTAR LAS EVIDENCIAS.
+   Guardar capturas del panel y de las consultas, y la salida de los
+   scripts de prueba.
+
+
+================================================================================
+FIN DE LA GUÍA DE PRUEBAS
+================================================================================

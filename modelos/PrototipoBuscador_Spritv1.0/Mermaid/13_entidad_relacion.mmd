@@ -1,0 +1,137 @@
+erDiagram
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Entidad-Relación (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    DOCUMENTOS {
+        bigint id_documento PK
+        varchar titulo_original
+        varchar titulo_normalizado
+        varchar tipo_trabajo_original
+        varchar nivel_academico
+        smallint anio_publicacion
+        text resumen_original
+        varchar palabras_clave_original
+        varchar codigo_biblioteca_original
+        varchar codigo_biblioteca_normalizado
+        char hash_sha256
+        char huella_metadatos
+        varchar estado_registro
+        varchar estado_completitud
+        varchar origen_registro
+        text texto_busqueda_combinado
+        varchar ruta_archivo
+        bigint id_importacion FK
+    }
+
+    PERSONAS {
+        bigint id_persona PK
+        varchar nombre_completo
+        varchar nombre_normalizado
+        timestamptz fecha_registro
+    }
+
+    DOCUMENTO_PERSONAS {
+        bigint id_documento_persona PK
+        bigint id_documento FK
+        bigint id_persona FK
+        varchar rol
+        varchar designacion_original
+        smallint orden
+    }
+
+    USUARIOS {
+        bigint id_usuario PK
+        varchar tipo_usuario
+        varchar nombre_visible
+        varchar correo_electronico
+        varchar numero_celular
+        timestamptz fecha_registro
+    }
+
+    SESIONES_USUARIO {
+        bigint id_sesion PK
+        bigint id_usuario FK
+        varchar identificador_sesion
+        varchar direccion_ip
+        varchar agente_usuario
+        timestamptz fecha_ingreso
+    }
+
+    CONSULTAS {
+        bigint id_consulta PK
+        bigint id_usuario FK
+        bigint id_sesion FK
+        varchar texto_consulta_original
+        varchar texto_consulta_normalizado
+        jsonb parametros_booleano
+        jsonb parametros_tfidf
+        jsonb parametros_bm25
+        smallint limite_resultados
+        smallint umbral_relevancia
+        integer total_documentos_repositorio
+        timestamptz fecha_consulta
+    }
+
+    RESULTADOS_BUSQUEDA {
+        bigint id_resultado PK
+        bigint id_consulta FK
+        bigint id_documento FK
+        varchar metodo
+        smallint posicion
+        double puntaje
+        text detalle
+    }
+
+    JUICIOS_RELEVANCIA {
+        bigint id_juicio PK
+        bigint id_consulta FK
+        bigint id_documento FK
+        bigint id_usuario FK
+        smallint relevancia
+        varchar metodo_observado
+        integer cantidad_modificaciones
+        timestamptz fecha_juicio
+    }
+
+    METRICAS_EVALUACION {
+        bigint id_metrica PK
+        bigint id_consulta FK
+        varchar metodo
+        double precision
+        double recall
+        double f1
+        smallint verdaderos_positivos
+        smallint falsos_positivos
+        smallint falsos_negativos
+        timestamptz fecha_calculo
+    }
+
+    IMPORTACIONES_EXCEL {
+        bigint id_importacion PK
+        bigint id_usuario FK
+        varchar nombre_archivo
+        integer total_filas
+        integer filas_importadas
+        integer filas_duplicadas
+        integer filas_completadas
+        integer filas_con_error
+        jsonb detalle_resultado
+        timestamptz fecha_importacion
+    }
+
+    DOCUMENTOS ||--o{ DOCUMENTO_PERSONAS : "tiene participantes"
+    PERSONAS ||--o{ DOCUMENTO_PERSONAS : "participa en"
+    USUARIOS ||--o{ SESIONES_USUARIO : "inicia sesiones"
+    USUARIOS ||--o{ CONSULTAS : "realiza consultas"
+    SESIONES_USUARIO |o--o{ CONSULTAS : "sesion de la consulta"
+    USUARIOS ||--o{ JUICIOS_RELEVANCIA : "emite juicios"
+    USUARIOS ||--o{ IMPORTACIONES_EXCEL : "realiza importaciones"
+    CONSULTAS ||--o{ RESULTADOS_BUSQUEDA : "produce resultados"
+    DOCUMENTOS ||--o{ RESULTADOS_BUSQUEDA : "aparece en resultados"
+    CONSULTAS ||--o{ JUICIOS_RELEVANCIA : "recibe juicios"
+    DOCUMENTOS ||--o{ JUICIOS_RELEVANCIA : "se evalua"
+    CONSULTAS ||--o{ METRICAS_EVALUACION : "tiene metricas"
+    IMPORTACIONES_EXCEL |o--o{ DOCUMENTOS : "origen importado"

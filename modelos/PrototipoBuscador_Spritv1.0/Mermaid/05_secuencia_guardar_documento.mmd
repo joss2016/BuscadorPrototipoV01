@@ -1,0 +1,63 @@
+sequenceDiagram
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Secuencia - Guardar / modificar trabajo (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    autonumber
+
+    actor U as Usuario
+    participant N as Navegador (formulario)
+    participant C as Controlador de documentos
+    participant R as Repositorio de documentos
+    participant D as Detección de duplicados
+    participant DB as PostgreSQL
+
+    U->>N: pulsa "Guardar" o "Guardar cambios"
+    N->>C: POST /documentos/guardar (o /documentos/<id>/guardar)
+    C->>C: _leer_formulario() incluye ids de persona ocultos
+
+    C->>R: guardar_documento(datos, id_documento, origen)
+    R->>R: valida título obligatorio, estado y año
+
+    alt datos inválidos
+        R-->>C: errores de validación
+        C-->>N: formulario con errores (400)
+    else datos válidos
+        R->>R: _calcular_campos_derivados(datos)
+        R->>D: calcular_hash_archivo, huella y código
+        R->>D: calcular_estado_completitud()
+
+        alt id_documento es None (trabajo nuevo)
+            R->>DB: verifica duplicado por hash o código
+            DB-->>R: existente o ninguno
+            alt existe duplicado
+                R-->>C: error "El trabajo ya existe"
+            else nuevo
+                R->>DB: INSERT INTO documentos
+                DB-->>R: id_documento
+            end
+        else id_documento presente (modificación)
+            R->>DB: UPDATE documentos SET ... WHERE id_documento = <id>
+            DB-->>R: fila actualizada
+        end
+
+        R->>R: _sincronizar_personas(cursor, id, datos)
+        loop por rol: AUTOR, TUTOR, ASESOR, REVISOR
+            R->>R: busca persona por id_persona y nombre registrado
+            alt persona existente
+                R->>DB: UPDATE personas SET nombre_completo, nombre_normalizado
+            else persona nueva
+                R->>DB: INSERT INTO personas
+                DB-->>R: id_persona
+            end
+            R->>DB: INSERT INTO documento_personas (rol, orden)
+        end
+
+        R-->>C: (id_documento, [])
+        C-->>N: redirige a la lista de trabajos
+        N-->>U: mensaje "registrado/modificado correctamente"
+    end
+
+    Note over R,DB: Al modificar, la persona se ACTUALIZA por su id_persona; un cambio de formato del nombre no crea un duplicado en personas.

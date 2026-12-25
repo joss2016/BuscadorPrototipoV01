@@ -8,25 +8,25 @@ VERSIÓN: 1.0
 FECHA: 08/12/2026
 
 DESCRIPCIÓN:
-    Página de detalle de un trabajo de grado.
+Página de detalle de un trabajo de grado.
 
-    Se abre en una pestaña nueva del navegador cuando el usuario hace
-    clic en el título de un resultado (target="_blank" en el enlace).
+Se abre en una pestaña nueva del navegador cuando el usuario hace
+clic en el título de un resultado (target="_blank" en el enlace).
 
-    Muestra:
-        - Título
-        - Autor
-        - Tutor
-        - Asesor y revisor (si existen)
-        - Año
-        - Resumen
-        - Palabras clave
+Muestra:
+- Título
+- Autor
+- Tutor
+- Asesor y revisor (si existen)
+- Año
+- Resumen
+- Palabras clave
 
-    Al pie se ubican las acciones de evaluación de relevancia
-    (escala 1 a 10), modificación y eliminación del documento.
+Al pie se ubican las acciones de evaluación de relevancia
+(escala 1 a 10), modificación y eliminación del documento.
 
 VARIABLES RECIBIDAS:
-    documento: diccionario con los datos del documento (o None si no existe).
+documento: diccionario con los datos del documento (o None si no existe).
 ===============================================================================
 #}
 
@@ -35,8 +35,8 @@ VARIABLES RECIBIDAS:
 {% block contenido %}
 
 {# =====================================================================
-   DOCUMENTO NO ENCONTRADO
-   ===================================================================== #}
+DOCUMENTO NO ENCONTRADO
+===================================================================== #}
 {% if not documento %}
 
 <section class="panel">
@@ -57,14 +57,47 @@ VARIABLES RECIBIDAS:
 {% else %}
 
 {# =====================================================================
-   DATOS DEL DOCUMENTO
-   ===================================================================== #}
+BARRA DE NAVEGACIÓN SUPERIOR
+
+Permite volver a los resultados de la búsqueda EXACTAMENTE a la
+página y con los filtros desde los que se abrió el documento.
+===================================================================== #}
+<div class="barra-navegacion-detalle">
+
+    <a
+        class="boton boton-primario boton-volver"
+        href="{{ url_volver }}"
+        title="Volver a los resultados de la búsqueda"
+    >
+        &larr; Volver a los resultados
+    </a>
+
+    {% if consulta_origen %}
+
+    <span class="contexto-detalle">
+        Búsqueda:
+        <strong>&laquo;{{ consulta_origen }}&raquo;</strong>
+
+        {% if metodo_origen %}
+            &middot; desde la columna <strong>{{ metodo_origen }}</strong>
+        {% endif %}
+
+        &middot; página {{ pagina_origen }}
+    </span>
+
+    {% endif %}
+
+</div>
+
+{# =====================================================================
+DATOS DEL DOCUMENTO
+===================================================================== #}
 <section class="panel panel-detalle">
 
     <p class="etiqueta-documento">
         {{ documento.tipo_trabajo or 'Trabajo de grado' }}
         {% if documento.nivel_academico %}
-            &mdash; {{ documento.nivel_academico }}
+        &mdash; {{ documento.nivel_academico }}
         {% endif %}
     </p>
 
@@ -80,9 +113,9 @@ VARIABLES RECIBIDAS:
                 <th>Autor</th>
                 <td>
                     {% for autor in documento.autores %}
-                        {{ autor.nombre }}{% if not loop.last %}, {% endif %}
+                    {{ autor.nombre }}{% if not loop.last %}, {% endif %}
                     {% else %}
-                        <span class="valor-ausente">No registrado</span>
+                    <span class="valor-ausente">No registrado</span>
                     {% endfor %}
                 </td>
             </tr>
@@ -91,9 +124,9 @@ VARIABLES RECIBIDAS:
                 <th>Tutor</th>
                 <td>
                     {% for tutor in documento.tutores %}
-                        {{ tutor.nombre }}{% if not loop.last %}, {% endif %}
+                    {{ tutor.nombre }}{% if not loop.last %}, {% endif %}
                     {% else %}
-                        <span class="valor-ausente">No registrado</span>
+                    <span class="valor-ausente">No registrado</span>
                     {% endfor %}
                 </td>
             </tr>
@@ -103,7 +136,7 @@ VARIABLES RECIBIDAS:
                 <th>Asesor</th>
                 <td>
                     {% for asesor in documento.asesores %}
-                        {{ asesor.nombre }}{% if not loop.last %}, {% endif %}
+                    {{ asesor.nombre }}{% if not loop.last %}, {% endif %}
                     {% endfor %}
                 </td>
             </tr>
@@ -114,7 +147,7 @@ VARIABLES RECIBIDAS:
                 <th>Revisor</th>
                 <td>
                     {% for revisor in documento.revisores %}
-                        {{ revisor.nombre }}{% if not loop.last %}, {% endif %}
+                    {{ revisor.nombre }}{% if not loop.last %}, {% endif %}
                     {% endfor %}
                 </td>
             </tr>
@@ -124,9 +157,9 @@ VARIABLES RECIBIDAS:
                 <th>Año</th>
                 <td>
                     {% if documento.anio %}
-                        {{ documento.anio }}
+                    {{ documento.anio }}
                     {% else %}
-                        <span class="valor-ausente">No registrado</span>
+                    <span class="valor-ausente">No registrado</span>
                     {% endif %}
                 </td>
             </tr>
@@ -136,44 +169,91 @@ VARIABLES RECIBIDAS:
     </table>
 
     {# ----------------------------------------------------------------
-       RESUMEN
-       ---------------------------------------------------------------- #}
+    RESUMEN
+    ---------------------------------------------------------------- #}
     <div class="bloque-texto">
 
         <h2 class="subtitulo">Resumen</h2>
 
         {% if documento.resumen %}
-            <p class="texto-justificado">{{ documento.resumen }}</p>
+        <p class="texto-justificado">{{ documento.resumen }}</p>
         {% else %}
-            <p class="valor-ausente">No registrado.</p>
+        <p class="valor-ausente">No registrado.</p>
         {% endif %}
 
     </div>
 
     {# ----------------------------------------------------------------
-       PALABRAS CLAVE
-       ---------------------------------------------------------------- #}
+    PALABRAS CLAVE
+    ---------------------------------------------------------------- #}
     <div class="bloque-texto">
 
         <h2 class="subtitulo">Palabras clave</h2>
 
         {% if documento.palabras_clave %}
-            <p class="lista-etiquetas">
-                {% if documento.palabras_clave is string %}
-                    {# Se muestran como etiquetas separadas por coma. #}
-                    {% for palabra in documento.palabras_clave.split(',') %}
-                        {% if palabra.strip() %}
-                            <span class="etiqueta">{{ palabra.strip() }}</span>
-                        {% endif %}
-                    {% endfor %}
-                {% else %}
-                    {% for palabra in documento.palabras_clave %}
-                        <span class="etiqueta">{{ palabra }}</span>
-                    {% endfor %}
-                {% endif %}
-            </p>
+        <p class="lista-etiquetas">
+            {% if documento.palabras_clave is string %}
+            {# Se muestran como etiquetas separadas por coma. #}
+            {% for palabra in documento.palabras_clave.split(',') %}
+            {% if palabra.strip() %}
+            <span class="etiqueta">{{ palabra.strip() }}</span>
+            {% endif %}
+            {% endfor %}
+            {% else %}
+            {% for palabra in documento.palabras_clave %}
+            <span class="etiqueta">{{ palabra }}</span>
+            {% endfor %}
+            {% endif %}
+        </p>
         {% else %}
-            <p class="valor-ausente">No registradas.</p>
+        <p class="valor-ausente">No registradas.</p>
+        {% endif %}
+
+    </div>
+
+    {# ----------------------------------------------------------------
+       CÓDIGO DE BIBLIOTECA Y ARCHIVO PDF
+
+       El código es el nombre que la biblioteca asignó al trabajo
+       (T.1526, TM-2615, PG.1316). Al pulsar sobre él se abre el PDF en
+       el navegador si está disponible; si no, se muestra un mensaje.
+       ---------------------------------------------------------------- #}
+    <div class="bloque-texto bloque-archivo">
+
+        <h2 class="subtitulo">Código de biblioteca</h2>
+
+        {% if documento.codigo_biblioteca or documento.nombre_archivo %}
+
+        {% set codigo_visible = documento.codigo_biblioteca or documento.nombre_archivo %}
+
+        <p class="linea-archivo">
+
+                <a
+                    class="enlace-archivo"
+                    href="{{ url_for('documentos.ver_archivo', id_documento=documento.id_documento) }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Abrir el archivo PDF"
+                >
+                    {{ codigo_visible }}
+                </a>
+
+                {% if documento.ruta_archivo %}
+                    <span class="estado-archivo estado-archivo-disponible">
+                        archivo disponible
+                    </span>
+                {% else %}
+                    <span class="estado-archivo estado-archivo-pendiente">
+                        archivo no disponible
+                    </span>
+                {% endif %}
+
+        </p>
+
+        {% else %}
+
+        <p class="valor-ausente">No registrado.</p>
+
         {% endif %}
 
     </div>
@@ -181,8 +261,8 @@ VARIABLES RECIBIDAS:
 </section>
 
 {# =====================================================================
-   ACCIONES AL PIE DE LA PÁGINA
-   ===================================================================== #}
+ACCIONES AL PIE DE LA PÁGINA
+===================================================================== #}
 <section class="panel panel-acciones">
 
     <h2 class="subtitulo">Evaluación y administración</h2>
@@ -190,73 +270,113 @@ VARIABLES RECIBIDAS:
     <div class="grupo-acciones">
 
         {# ------------------------------------------------------------
-           EVALUACIÓN DE RELEVANCIA (escala 1 a 10)
-           ------------------------------------------------------------ #}
+        EVALUACIÓN DE RELEVANCIA (escala 1 a 10)
+        ------------------------------------------------------------ #}
         <div class="accion-relevancia">
 
             <label for="relevancia-detalle">
                 Relevancia (1 a 10)
             </label>
 
-            <input
-                type="range"
-                id="relevancia-detalle"
-                name="relevancia"
-                min="1"
-                max="10"
-                step="1"
-                value="5"
-                data-id-documento="{{ documento.id_documento }}"
-                class="control-relevancia"
-            >
+            {% if id_consulta %}
 
-            <output for="relevancia-detalle" class="valor-relevancia">5</output>
-
-            <button
-                type="button"
-                class="boton boton-primario boton-guardar-relevancia"
+            <input type="range" id="relevancia-detalle" name="relevancia" min="1" max="10" step="1"
+                value="{{ relevancia_previa or 5 }}"
                 data-id-documento="{{ documento.id_documento }}"
-            >
+                data-id-consulta="{{ id_consulta }}"
+                data-metodo="DETALLE" class="control-relevancia">
+
+            <output for="relevancia-detalle" class="valor-relevancia">{{ relevancia_previa or 5 }}</output>
+
+            <button type="button" class="boton boton-primario boton-guardar-relevancia"
+                data-id-documento="{{ documento.id_documento }}"
+                data-id-consulta="{{ id_consulta }}"
+                data-metodo="DETALLE"
+                data-control="relevancia-detalle">
                 Guardar relevancia
             </button>
 
-            <p class="texto-ayuda">
-                La relevancia se registra para la consulta actual.
-                Si accedió directamente a esta página, la evaluación
-                se guardará sin consulta asociada.
+            <p class="estado-juicio" data-estado-id="relevancia-detalle" aria-live="polite">
+                {% if relevancia_previa %}
+                    Evaluado: {{ relevancia_previa }}/10
+                    {% if relevancia_previa >= umbral %}
+                        &mdash; relevante
+                    {% else %}
+                        &mdash; no relevante
+                    {% endif %}
+                {% else %}
+                    Sin evaluar en esta consulta
+                {% endif %}
             </p>
+
+            <p class="texto-ayuda">
+                La relevancia se registra para la consulta
+                <strong>#{{ id_consulta }}</strong>, que es la búsqueda desde
+                la que abrió este trabajo. Un documento se considera
+                relevante con <strong>{{ umbral }}/10</strong> o más.
+            </p>
+
+            {% else %}
+
+            <p class="texto-ayuda">
+                Para evaluar la relevancia, abra este trabajo desde los
+                resultados de una búsqueda. La evaluación se registra
+                siempre dentro de una consulta.
+            </p>
+
+            {% endif %}
 
         </div>
 
         {# ------------------------------------------------------------
-           MODIFICAR Y ELIMINAR
-           ------------------------------------------------------------ #}
+        MODIFICAR Y ELIMINAR
+        ------------------------------------------------------------ #}
         <div class="accion-administracion">
 
-            <a
-                class="boton boton-secundario"
-                href="#"
-                aria-disabled="true"
-                title="Disponible en la siguiente entrega"
-            >
+            <a class="boton boton-secundario"
+                href="{{ url_for('documentos.editar', id_documento=documento.id_documento) }}">
                 Modificar
             </a>
 
-            <button
-                type="button"
-                class="boton boton-peligro"
-                disabled
-                title="Disponible en la siguiente entrega"
-            >
-                Eliminar
-            </button>
+            <form method="POST"
+                action="{{ url_for('documentos.eliminar', id_documento=documento.id_documento) }}"
+                class="formulario-en-linea"
+                onsubmit="return confirm('¿Eliminar definitivamente este trabajo de grado?');">
+                <button type="submit" class="boton boton-peligro">
+                    Eliminar
+                </button>
+            </form>
 
             <p class="texto-ayuda">
-                Las opciones de modificación y eliminación se habilitarán
-                cuando se integre el formulario de registro.
+                La eliminación se rechaza si el trabajo ya tiene
+                resultados de búsqueda o evaluaciones asociadas.
             </p>
 
         </div>
+
+    </div>
+
+    {# -----------------------------------------------------------------
+       BOTÓN DE VUELTA AL PIE
+
+       Duplica el botón superior para que, tras leer el resumen y el
+       PDF, el usuario no tenga que desplazarse hasta arriba.
+       ----------------------------------------------------------------- #}
+    <div class="acciones-volver-final">
+
+        <a
+            class="boton boton-primario boton-volver"
+            href="{{ url_volver }}"
+        >
+            &larr; Volver a los resultados
+        </a>
+
+        {% if consulta_origen %}
+        <span class="texto-ayuda">
+            Regresa a la página {{ pagina_origen }} de la búsqueda
+            &laquo;{{ consulta_origen }}&raquo;, con los mismos filtros.
+        </span>
+        {% endif %}
 
     </div>
 

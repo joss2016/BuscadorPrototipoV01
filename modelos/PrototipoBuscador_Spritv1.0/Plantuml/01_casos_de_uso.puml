@@ -1,0 +1,128 @@
+@startuml 01_casos_de_uso
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Casos de uso (PrototipoBuscador - Sprint v1.0)
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Prototipo de búsqueda de trabajos de grado - Casos de uso
+
+left to right direction
+
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+    BackgroundColor #EAF2FB
+    BorderColor #1F4E79
+}
+skinparam actor {
+    BackgroundColor #FFFFFF
+    BorderColor #1F4E79
+}
+
+' ---------------------------------------------------------------------------
+' ACTORES
+' ---------------------------------------------------------------------------
+actor "Usuario investigador" as Usuario
+actor "Usuario anónimo" as Anonimo
+actor "Administrador" as Admin
+
+' La herencia indica que el anónimo es un tipo de usuario con las mismas
+' capacidades de consulta y evaluación, pero sin datos personales.
+Anonimo --|> Usuario
+
+rectangle "Sistema: Prototipo de búsqueda de trabajos de grado" as Sistema {
+
+    package "Sesión y acceso" {
+        usecase "Ingresar al sistema" as UC01
+        usecase "Registrarse como usuario anónimo" as UC02
+        usecase "Cerrar sesión" as UC03
+    }
+
+    package "Gestión del repositorio" {
+        usecase "Listar trabajos de grado" as UC04
+        usecase "Ver detalle de un trabajo de grado" as UC05
+        usecase "Abrir el archivo PDF del trabajo" as UC06
+        usecase "Agregar trabajo de grado" as UC07
+        usecase "Precargar datos desde un archivo PDF" as UC08
+        usecase "Modificar trabajo de grado" as UC09
+        usecase "Eliminar trabajo de grado" as UC10
+        usecase "Importar trabajos desde Excel" as UC11
+    }
+
+    package "Búsqueda comparativa" {
+        usecase "Buscar con los tres métodos" as UC12
+        usecase "Buscar con el método Booleano" as UC13
+        usecase "Buscar con el método TF-IDF" as UC14
+        usecase "Buscar con el método BM25" as UC15
+        usecase "Elegir operador booleano (OR / AND)" as UC16
+        usecase "Paginar resultados" as UC17
+    }
+
+    package "Evaluación y métricas" {
+        usecase "Evaluar relevancia de un documento" as UC18
+        usecase "Ver métricas de una consulta" as UC19
+        usecase "Ver panel general de métricas" as UC20
+        usecase "Filtrar métricas por umbral" as UC21
+        usecase "Ver contraste estadístico" as UC22
+    }
+
+    package "Detección de duplicados" {
+        usecase "Detectar trabajo ya registrado" as UC23
+        usecase "Mostrar datos registrados y datos del PDF" as UC24
+    }
+}
+
+' ---------------------------------------------------------------------------
+' RELACIONES PRINCIPALES
+' ---------------------------------------------------------------------------
+
+Usuario --> UC01
+Usuario --> UC02
+Usuario --> UC03
+Usuario --> UC04
+Usuario --> UC05
+Usuario --> UC07
+Usuario --> UC09
+Usuario --> UC10
+Usuario --> UC11
+Usuario --> UC12
+Usuario --> UC18
+Usuario --> UC19
+Usuario --> UC20
+
+Anonimo --> UC04
+Anonimo --> UC05
+Anonimo --> UC12
+Anonimo --> UC18
+Anonimo --> UC19
+
+Admin --> UC11
+Admin --> UC10
+
+' Inclusión: operaciones que siempre acompañan a otra.
+UC07 ..> UC08 : <<incluye>>
+UC07 ..> UC23 : <<incluye>>
+UC09 ..> UC08 : <<incluye cuando hay PDF>>
+UC12 ..> UC13 : <<incluye>>
+UC12 ..> UC14 : <<incluye>>
+UC12 ..> UC15 : <<incluye>>
+UC12 ..> UC17 : <<incluye>>
+UC13 ..> UC16 : <<incluye>>
+UC18 ..> UC19 : <<incluye cuando evalúa>>
+UC19 ..> UC22 : <<incluye>>
+UC23 ..> UC24 : <<incluye>>
+UC06 ..> UC05 : <<extiende>>
+
+' Extensión: la precarga es opcional; se puede llenar el formulario a mano.
+UC08 ..> UC07 : <<extiende>>
+UC21 ..> UC20 : <<extiende>>
+
+note right of UC24
+  Si el trabajo ya existe, el formulario
+  muestra debajo de cada etiqueta el valor
+  registrado antes y en el cuadro de texto
+  lo extraído del PDF.
+end note
+
+@enduml

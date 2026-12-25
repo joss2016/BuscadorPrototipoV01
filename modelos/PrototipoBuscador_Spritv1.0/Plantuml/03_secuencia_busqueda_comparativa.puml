@@ -1,0 +1,74 @@
+@startuml 03_secuencia_busqueda_comparativa
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Secuencia - Búsqueda comparativa (Booleano, TF-IDF, BM25)
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Secuencia - Ejecución de una búsqueda comparativa
+
+autonumber
+
+actor "Usuario" as Usuario
+participant "Navegador\n(página de búsqueda)" as Navegador
+participant "Controlador\nde búsqueda" as Ctl
+participant "Comparador\nde motores" as Comp
+participant "Motor\nBooleano" as Bool
+participant "Motor\nTF-IDF" as Tfidf
+participant "Motor\nBM25" as Bm25
+participant "Repositorio\nde evaluación" as Eval
+database "PostgreSQL" as BD
+
+Usuario -> Navegador : escribe la consulta y elige operador\n(OR / AND)
+Navegador -> Ctl : POST /busqueda\n(consulta, operador)
+
+Ctl -> Ctl : valida sesión y parámetros\n(tamaño de página, página)
+
+Ctl -> Comp : ejecutar_busqueda_comparativa(\nconsulta, limite, operador)
+
+Comp -> BD : obtener_documentos_para_busqueda()
+BD --> Comp : documentos con texto combinado
+
+Comp -> Comp : construir_indice_invertido(documentos)\n(una sola vez, compartido)
+
+Comp -> Comp : instancia los tres motores\ncon el mismo índice
+
+Comp -> Bool : buscar(consulta, limite, operador)
+Bool -> Bool : analizar_consulta()\n(normaliza, separa operadores, reduce términos)
+Bool -> Bool : _evaluar(elementos, operador)
+Bool -> Bool : obtener_posting_compatible()\n(término literal + variantes)
+alt sin resultados y sin operadores explícitos
+    Bool -> Bool : _evaluar(elementos, operador alterno)\n(respaldo AND -> OR)
+end
+Bool --> Comp : resultados ordenados\n(puntaje, cobertura, detalle)
+
+Comp -> Tfidf : buscar(consulta, limite)
+Tfidf -> Tfidf : calcula TF, IDF y similitud coseno
+Tfidf --> Comp : resultados ordenados por similitud
+
+Comp -> Bm25 : buscar(consulta, limite)
+Bm25 -> Bm25 : calcula BM25 con k1=1.5, b=0.75
+Bm25 --> Comp : resultados ordenados por puntaje BM25
+
+Comp --> Ctl : resultados de los tres métodos\n+ parámetros + tiempos
+
+Ctl -> Eval : registrar_consulta(\nconsulta, parámetros de cada método)
+Eval -> BD : INSERT en consultas
+BD --> Eval : id_consulta
+Eval --> Ctl : id_consulta
+
+Ctl -> Eval : registrar_resultados(id_consulta,\nprimeros 10 de cada método)
+Eval -> BD : INSERT en resultados_busqueda
+BD --> Eval : ok
+
+Ctl -> Ctl : pagina los resultados\ny recorta la página solicitada
+Ctl --> Navegador : página con tres columnas\n(Booleano, TF-IDF, BM25)
+Navegador --> Usuario : muestra resultados comparados
+
+note over Ctl, BD
+  La consulta se registra con los parámetros
+  de cada método (incluido el operador aplicado)
+  para que el experimento sea reproducible.
+end note
+
+@enduml

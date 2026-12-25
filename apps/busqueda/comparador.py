@@ -152,6 +152,26 @@ def ejecutar_busqueda_comparativa(
 
     tiempo_booleano = time.perf_counter() - inicio
 
+    # ------------------------------------------------------------------------
+    # OPERADOR EFECTIVAMENTE APLICADO.
+    #
+    # Si con el operador elegido no hubo resultados, el motor Booleano
+    # repite la evaluación con el otro operador (ver booleano.buscar).
+    # El experimento debe registrar cuál se aplicó de verdad.
+    # ------------------------------------------------------------------------
+
+    operador_aplicado = getattr(
+        motor_booleano,
+        "ultimo_operador_aplicado",
+        operador_booleano,
+    )
+
+    operador_respaldo = getattr(
+        motor_booleano,
+        "ultimo_operador_respaldo",
+        None,
+    )
+
     inicio = time.perf_counter()
 
     resultados_tfidf = motor_tfidf.buscar(consulta, limite=limite)
@@ -173,6 +193,8 @@ def ejecutar_busqueda_comparativa(
         "parametros": {
             "booleano": {
                 "operador_predeterminado": operador_booleano,
+                "operador_aplicado": operador_aplicado,
+                "operador_respaldo": operador_respaldo,
                 "terminos_consulta": motor_booleano.obtener_terminos_de_consulta(
                     consulta
                 ),

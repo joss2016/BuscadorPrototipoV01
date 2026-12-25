@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+
+{#
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+ARCHIVO: apps/web/templates/documento_importar.html
+VERSIÓN: 1.0
+FECHA: 10/12/2026
+
+DESCRIPCIÓN:
+    Interfaz de importación masiva de trabajos de grado desde Excel.
+
+    PARTE SUPERIOR:
+        Leyenda con las cabeceras que debe tener el archivo en la
+        primera fila. El orden de las columnas no importa: el sistema
+        asocia cada columna a un campo según el nombre de su cabecera.
+
+    PARTE CENTRAL:
+        Formulario de carga del archivo.
+
+    PARTE INFERIOR:
+        Resultado de la importación:
+            - Filas importadas (registros nuevos incompletos).
+            - Filas completadas (registros que ya existían y se
+              completaron con datos nuevos).
+            - Filas duplicadas (el trabajo ya estaba registrado).
+            - Filas con error.
+
+VARIABLES RECIBIDAS:
+    cabeceras: lista de tuplas (nombre, descripción, obligatorio).
+    resultado: diccionario del resultado o None si aún no se importó.
+    errores:   lista de errores de validación del archivo.
+===============================================================================
+#}
+
+{% block titulo %}Importar desde Excel - {{ nombre_aplicacion }}{% endblock %}
+
+{% block contenido %}
+
+<div class="encabezado-formulario">
+
+    <h1 class="titulo-pagina">Importar trabajos desde Excel</h1>
+
+    <a class="boton boton-secundario" href="{{ url_for('documentos.lista') }}">
+        Volver a la lista
+    </a>
+
+</div>
+
+{# =====================================================================
+   LEYENDA DE CABECERAS
+   ===================================================================== #}
+<section class="panel panel-carga-pdf">
+
+    <h2 class="subtitulo">Formato requerido del archivo</h2>
+
+    <p class="texto-introduccion">
+        La <strong>primera fila</strong> del archivo debe contener los
+        nombres de los campos. Una columna por cada dato. El orden de las
+        columnas <strong>no importa</strong>: el sistema asocia cada
+        columna al campo correspondiente según el nombre de su cabecera.
+    </p>
+
+    <table class="tabla-listado tabla-cabeceras">
+
+        <thead>
+            <tr>
+                <th>Cabecera de la columna</th>
+                <th>Dato del trabajo</th>
+                <th>¿Obligatoria?</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for nombre, descripcion, obligatorio in cabeceras %}
+            <tr>
+                <td><code>{{ nombre }}</code></td>
+                <td>{{ descripcion }}</td>
+                <td>
+                    {% if obligatorio %}
+                        <span class="obligatorio">Sí</span>
+                    {% else %}
+                        Opcional
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+
+    </table>
+
+    <p class="texto-ayuda">
+        También se aceptan variantes: <code>título</code>,
+        <code>año</code>, <code>código</code>, <code>postulante</code>,
+        <code>tesista</code>, <code>nombre_archivo</code>,
+        <code>palabras_clave</code>, <code>resumen</code>,
+        <code>tipo_trabajo</code>, <code>nivel_academico</code>.
+        Las columnas que no se reconozcan se ignoran y se informan
+        al final.
+    </p>
+
+    <p class="texto-ayuda">
+        Los registros importados quedan marcados como
+        <strong>INCOMPLETOS</strong> porque todavía no tienen archivo PDF.
+        Cuando cargue su PDF desde el módulo de carga, el sistema
+        reconocerá el código de biblioteca y abrirá el formulario con los
+        datos ya registrados para que los complete.
+    </p>
+
+</section>
+
+{# =====================================================================
+   FORMULARIO DE CARGA DEL ARCHIVO
+   ===================================================================== #}
+{% if errores %}
+
+<div class="mensaje mensaje-error">
+
+    <ul class="lista-errores">
+        {% for error in errores %}
+        <li>{{ error }}</li>
+        {% endfor %}
+    </ul>
+
+</div>
+
+{% endif %}
+
+<section class="panel">
+
+    <h2 class="subtitulo">Seleccionar archivo</h2>
+
+    <form
+        method="POST"
+        action="{{ url_for('documentos.importar') }}"
+        enctype="multipart/form-data"
+        class="formulario formulario-carga"
+    >
+
+        <div class="campo-formulario">
+
+            <label for="archivo_excel">Archivo Excel (.xlsx)</label>
+
+            <input
+                type="file"
+                id="archivo_excel"
+                name="archivo_excel"
+                accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                required
+            >
+
+            <span class="texto-ayuda">
+                Solo archivos .xlsx. Si su listado está en .xls antiguo,
+                guárdelo como .xlsx antes de importarlo.
+            </span>
+
+        </div>
+
+        <div class="acciones-formulario">
+
+            <button type="submit" class="boton boton-primario">
+                Importar datos
+            </button>
+
+            <span class="estado-carga" aria-live="polite"></span>
+
+        </div>
+
+    </form>
+
+</section>
+
+{# =====================================================================
+   RESULTADO DE LA IMPORTACIÓN
+   ===================================================================== #}
+{% if resultado %}
+
+<section class="panel">
+
+    <h2 class="subtitulo">Resultado de la importación</h2>
+
+    <div class="rejilla-resumen-importacion">
+
+        <div class="tarjeta-resumen">
+            <span class="numero-resumen">{{ resultado.total_filas }}</span>
+            <span class="etiqueta-resumen">Filas en el archivo</span>
+        </div>
+
+        <div class="tarjeta-resumen tarjeta-exito">
+            <span class="numero-resumen">{{ resultado.importadas|length }}</span>
+            <span class="etiqueta-resumen">Registros nuevos</span>
+        </div>
+
+        <div class="tarjeta-resumen tarjeta-aviso">
+            <span class="numero-resumen">{{ resultado.completadas|length }}</span>
+            <span class="etiqueta-resumen">Registros completados</span>
+        </div>
+
+        <div class="tarjeta-resumen tarjeta-informacion">
+            <span class="numero-resumen">{{ resultado.duplicadas|length }}</span>
+            <span class="etiqueta-resumen">Duplicados omitidos</span>
+        </div>
+
+        <div class="tarjeta-resumen tarjeta-error">
+            <span class="numero-resumen">{{ resultado.con_error|length }}</span>
+            <span class="etiqueta-resumen">Filas con error</span>
+        </div>
+
+    </div>
+
+    {# ----------------------------------------------------------------
+       COLUMNAS RECONOCIDAS E IGNORADAS
+       ---------------------------------------------------------------- #}
+    {% if resultado.cabeceras_reconocidas %}
+
+    <p class="texto-ayuda">
+        Columnas reconocidas:
+        {% for columna, campo in resultado.cabeceras_reconocidas.items() %}
+            <code>{{ columna }}</code>&nbsp;&rarr;&nbsp;<strong>{{ campo }}</strong>{% if not loop.last %}; {% endif %}
+        {% endfor %}
+    </p>
+
+    {% endif %}
+
+    {% if resultado.columnas_ignoradas %}
+
+    <p class="texto-ayuda">
+        Columnas ignoradas (no se reconoció su nombre):
+        {% for columna in resultado.columnas_ignoradas %}
+            <code>{{ columna }}</code>{% if not loop.last %}, {% endif %}
+        {% endfor %}
+    </p>
+
+    {% endif %}
+
+    {# ----------------------------------------------------------------
+       REGISTROS NUEVOS
+       ---------------------------------------------------------------- #}
+    {% if resultado.importadas %}
+
+    <h3 class="subtitulo-seccion">
+        Registros nuevos ({{ resultado.importadas|length }})
+    </h3>
+
+    <p class="texto-ayuda">
+        Se registraron como INCOMPLETOS. Complete su información cargando
+        el PDF correspondiente desde el módulo de carga.
+    </p>
+
+    <table class="tabla-listado">
+        <thead>
+            <tr>
+                <th>Fila</th>
+                <th>Título</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for registro in resultado.importadas %}
+            <tr>
+                <td>{{ registro.fila }}</td>
+                <td class="celda-titulo">{{ registro.titulo }}</td>
+                <td>
+                    <a
+                        class="boton boton-pequeno boton-secundario"
+                        href="{{ url_for('documentos.editar', id_documento=registro.id_documento) }}"
+                    >
+                        Abrir
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% endif %}
+
+    {# ----------------------------------------------------------------
+       REGISTROS COMPLETADOS
+       ---------------------------------------------------------------- #}
+    {% if resultado.completadas %}
+
+    <h3 class="subtitulo-seccion">
+        Registros completados ({{ resultado.completadas|length }})
+    </h3>
+
+    <p class="texto-ayuda">
+        Estos trabajos ya existían en el repositorio con información
+        incompleta. Se completaron con los datos de este archivo, sin
+        crear registros duplicados.
+    </p>
+
+    <table class="tabla-listado">
+        <thead>
+            <tr>
+                <th>Fila</th>
+                <th>Título</th>
+                <th>Campos completados</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for registro in resultado.completadas %}
+            <tr>
+                <td>{{ registro.fila }}</td>
+                <td class="celda-titulo">{{ registro.titulo }}</td>
+                <td>{{ registro.campos|join(', ') }}</td>
+                <td>
+                    <a
+                        class="boton boton-pequeno boton-secundario"
+                        href="{{ url_for('documentos.editar', id_documento=registro.id_documento) }}"
+                    >
+                        Abrir
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% endif %}
+
+    {# ----------------------------------------------------------------
+       DUPLICADOS OMITIDOS
+       ---------------------------------------------------------------- #}
+    {% if resultado.duplicadas %}
+
+    <h3 class="subtitulo-seccion">
+        Duplicados omitidos ({{ resultado.duplicadas|length }})
+    </h3>
+
+    <p class="texto-ayuda">
+        Estos trabajos ya existían en el repositorio y no se cargaron
+        de nuevo.
+    </p>
+
+    <table class="tabla-listado">
+        <thead>
+            <tr>
+                <th>Fila</th>
+                <th>Título</th>
+                <th>Motivo</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for registro in resultado.duplicadas %}
+            <tr>
+                <td>{{ registro.fila }}</td>
+                <td class="celda-titulo">{{ registro.titulo }}</td>
+                <td>{{ registro.motivo }}</td>
+                <td>
+                    <a
+                        class="boton boton-pequeno boton-secundario"
+                        href="{{ url_for('documentos.editar', id_documento=registro.id_documento) }}"
+                    >
+                        Abrir
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% endif %}
+
+    {# ----------------------------------------------------------------
+       FILAS CON ERROR
+       ---------------------------------------------------------------- #}
+    {% if resultado.con_error %}
+
+    <h3 class="subtitulo-seccion">
+        Filas con error ({{ resultado.con_error|length }})
+    </h3>
+
+    <table class="tabla-listado">
+        <thead>
+            <tr>
+                <th>Fila</th>
+                <th>Motivo</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for registro in resultado.con_error %}
+            <tr>
+                <td>{{ registro.fila }}</td>
+                <td>{{ registro.motivo }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% endif %}
+
+</section>
+
+{% endif %}
+
+{% endblock %}

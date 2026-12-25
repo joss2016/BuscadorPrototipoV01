@@ -1,0 +1,67 @@
+@startuml 04_secuencia_carga_pdf
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Secuencia - Precarga desde PDF y detección de trabajo existente
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Secuencia - Carga de un PDF en el formulario de trabajo de grado
+
+autonumber
+
+actor "Usuario" as Usuario
+participant "Navegador\n(formulario)" as Nav
+participant "Controlador\nde documentos" as Ctl
+participant "Precarga\ndel formulario" as Prec
+participant "Detección\nde duplicados" as Dup
+participant "Validación y\nextracción PDF" as Pdf
+participant "Identificación\nde metadatos" as Meta
+participant "Repositorio\nde documentos" as Repo
+database "PostgreSQL" as BD
+
+Usuario -> Nav : selecciona el archivo PDF\ny pulsa "Cargar PDF y extraer datos"
+Nav -> Ctl : POST /documentos/precargar\n(archivo_pdf)
+
+Ctl -> Ctl : guarda el PDF en storage/pdf/\ncon prefijo único
+
+Ctl -> Prec : precargar_desde_pdf(ruta_pdf, nombre_original)
+
+Prec -> Dup : extraer_codigo_de_nombre_archivo()
+Prec -> Dup : calcular_hash_archivo()
+Prec -> Prec : obtiene título de portada\n(para la huella)
+Prec -> Dup : buscar_duplicado(hash, código, huella)
+Dup -> BD : busca por hash, código o huella
+BD --> Dup : documento existente o ninguno
+Dup --> Prec : resultado (tipo, bloqueante, documento)
+
+Prec -> Pdf : validar_pdf(ruta)
+Pdf --> Prec : estado y observaciones
+
+alt PDF no válido o sin texto extraíble
+    Prec --> Ctl : datos del registro existente\n(o vacío) + errores
+    Ctl --> Nav : formulario con mensajes de error (400)
+else PDF válido
+    Prec -> Pdf : extraer_texto_pdf(ruta)
+    Pdf --> Prec : páginas con texto
+    Prec -> Meta : identificar_metadatos(ruta, extracción)
+    Meta --> Prec : título, autor, tutor, año, resumen, etc.
+    Prec -> Prec : resultado_a_formulario(resultado)
+
+    alt el trabajo YA existe
+        Prec -> Prec : normalizar_datos_duplicados(documento)
+        Prec -> Prec : previos = valores ya registrados\npor campo (para mostrar bajo la etiqueta)
+        Prec -> Repo : fusionar_datos(registrados, pdf)
+        Repo --> Prec : datos: PDF completo los vacíos
+        Prec -> Prec : previos listo para la plantilla
+    else trabajo nuevo
+        Prec -> Prec : datos = datos extraídos del PDF
+    end
+
+    Prec --> Ctl : datos, errores, advertencias,\nduplicado, previos
+end
+
+Ctl --> Nav : formulario precargado
+Nav --> Usuario : muestra UN mensaje:\n"Trabajo ... registrado antes ...\nSe extrae ... Favor revisar..."
+Usuario -> Usuario : revisa, corrige y guarda\n(POST /documentos/guardar o /modificar)
+
+@enduml

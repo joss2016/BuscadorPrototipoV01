@@ -187,6 +187,62 @@ PATRON_PARALELO_PROGRAMA = re.compile(
 # 3. FUNCIONES DE LIMPIEZA Y NORMALIZACIÓN
 # ============================================================
 
+def quitar_comillas_externas(texto):
+    """
+    La función quitar_comillas_externas elimina las comillas que
+    rodean completamente un texto de la portada.
+
+    ENTRADA:
+        texto: título o fragmento extraído del PDF.
+
+    SALIDA:
+        El mismo texto sin las comillas externas.
+
+    JUSTIFICACIÓN:
+        Las portadas suelen escribir el título entre comillas
+        («SISTEMA DE...», "MODELO DE..."). Esas comillas no son parte
+        del título: los listados de Excel no las traen y, si se
+        conservaran, el mismo trabajo tendría dos títulos distintos y la
+        comparación con el registro previo nunca coincidiría.
+
+    CRITERIOS:
+        Solo se eliminan si el texto empieza y termina con la MISMA
+        pareja de comillas. Las comillas internas se conservan.
+    """
+
+    texto = (texto or "").strip()
+
+    parejas = (
+        ('"', '"'),
+        ('“', '”'),
+        ('«', '»'),
+        ('‘', '’'),
+        ("'", "'"),
+    )
+
+    cambios = True
+
+    while cambios and len(texto) >= 2:
+
+        cambios = False
+
+        for apertura, cierre in parejas:
+
+            if texto.startswith(apertura) and texto.endswith(cierre):
+
+                interior = texto[1:-1].strip()
+
+                if interior:
+                    texto = interior
+                    cambios = True
+                    break
+
+    return texto
+
+
+# Alias privado para uso interno (mantiene la legibilidad del módulo).
+_quitar_comillas_externas = quitar_comillas_externas
+
 def limpiar_linea(texto):
     """
     La función limpiar_linea elimina espacios repetidos y extremos.
@@ -1183,7 +1239,12 @@ def identificar_titulo(lineas, programa_postgrado=None):
             if es_linea_de_titulo(linea):
                 lineas_titulo.append(linea)
 
-        titulo = limpiar_linea(" ".join(lineas_titulo))
+        # Las portadas suelen abrir la comilla en una línea y cerrarla en
+        # otra ("EXPLORADOR... / AUMENTADA"). Por eso la limpieza se aplica
+        # sobre el bloque YA UNIDO, no línea por línea.
+        titulo = quitar_comillas_externas(
+            limpiar_linea(" ".join(lineas_titulo))
+        )
 
         if titulo:
             return crear_campo(
@@ -1223,7 +1284,9 @@ def identificar_titulo(lineas, programa_postgrado=None):
         if coincidencia:
 
             return crear_campo(
-                valor=limpiar_linea(coincidencia.group(1)),
+                valor=_quitar_comillas_externas(
+                    limpiar_linea(coincidencia.group(1))
+                ),
                 evidencia=coincidencia.group(0),
                 confianza=0.75,
                 metodo="Identificación de título entre comillas",

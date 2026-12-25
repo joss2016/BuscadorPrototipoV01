@@ -47,7 +47,7 @@ export default async function run(page, ui) {
 
   pasos.abre_en_pestana_nueva = await page.$$eval(
     '.titulo-resultado a', els =>
-      els.every(a => a.getAttribute('target') === '_blank')
+    els.every(a => a.getAttribute('target') === '_blank')
   )
 
   await page.screenshot({ path: 'qa_busqueda_real.png', fullPage: true })

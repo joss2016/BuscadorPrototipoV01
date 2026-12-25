@@ -1,0 +1,55 @@
+flowchart LR
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Interfaces - Pantallas y rutas HTTP (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    subgraph Pantallas["Pantallas (plantillas HTML)"]
+        P01["Ingreso<br/>ingreso.html"]
+        P02["Búsqueda<br/>busqueda.html"]
+        P03["Detalle de trabajo<br/>detalle.html"]
+        P04["Listado de trabajos<br/>documentos_lista.html"]
+        P05["Agregar / Modificar<br/>documento_formulario.html"]
+        P06["Importar desde Excel<br/>documento_importar.html"]
+        P07["Métricas de consulta<br/>evaluacion_consulta.html"]
+        P08["Panel general<br/>evaluacion_panel.html"]
+    end
+
+    subgraph Rutas["Rutas HTTP (Flask)"]
+        R01["GET /ingreso"]
+        R02["POST /ingreso"]
+        R03["GET /salir"]
+        R04["GET /busqueda"]
+        R05["POST /busqueda"]
+        R06["GET /documento/:id"]
+        R07["GET /documentos/"]
+        R08["GET /documentos/nuevo"]
+        R09["POST /documentos/precargar"]
+        R10["POST /documentos/guardar"]
+        R11["GET /documentos/:id/editar"]
+        R12["POST /documentos/:id/guardar"]
+        R13["POST /documentos/:id/eliminar"]
+        R14["GET /documentos/:id/archivo"]
+        R15["GET /documentos/importar"]
+        R16["POST /documentos/importar"]
+        R17["POST /evaluacion/relevancia"]
+        R18["GET /evaluacion/consulta/:id"]
+        R19["GET /evaluacion/metricas"]
+    end
+
+    P01 --> R01
+    P01 --> R02
+    P02 --> R04
+    P02 --> R05
+    P03 --> R06
+    P04 --> R07
+    P05 --> R08
+    P05 --> R09
+    P05 --> R10
+    P05 --> R11
+    P05 --> R12
+    P06 --> R15
+    P06 --> R16
+    P07 --> R18
+    P08 --> R19

@@ -65,6 +65,7 @@ VARIABLES RECIBIDAS:
 
         <thead>
             <tr>
+                <th>Código</th>
                 <th>Título</th>
                 <th>Autor</th>
                 <th>Año</th>
@@ -80,6 +81,30 @@ VARIABLES RECIBIDAS:
             {% for documento in documentos %}
 
             <tr>
+
+                {# ----------------------------------------------------
+                   CÓDIGO DE BIBLIOTECA (nombre del archivo PDF).
+                   Abre el archivo si está disponible.
+                   ---------------------------------------------------- #}
+                <td class="celda-codigo">
+
+                    {% if documento.codigo_biblioteca %}
+
+                        <a
+                            class="enlace-archivo"
+                            href="{{ url_for('documentos.ver_archivo', id_documento=documento.id_documento) }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Abrir el archivo PDF"
+                        >
+                            {{ documento.codigo_biblioteca }}
+                        </a>
+
+                    {% else %}
+                        <span class="valor-ausente">—</span>
+                    {% endif %}
+
+                </td>
 
                 <td class="celda-titulo">
                     <a
@@ -103,6 +128,13 @@ VARIABLES RECIBIDAS:
                     <span class="insignia insignia-{{ (documento.estado_registro or 'PENDIENTE')|lower }}">
                         {{ documento.estado_registro or "PENDIENTE" }}
                     </span>
+
+                    {% if documento.estado_completitud == 'INCOMPLETO' %}
+                        <br>
+                        <span class="insignia insignia-incompleto" title="Faltan datos o el archivo PDF">
+                            INCOMPLETO
+                        </span>
+                    {% endif %}
                 </td>
 
                 <td class="celda-acciones">

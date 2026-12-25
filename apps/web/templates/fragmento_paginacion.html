@@ -1,0 +1,263 @@
+{#
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+ARCHIVO: apps/web/templates/fragmento_paginacion.html
+VERSIÓN: 1.0
+FECHA: 11/12/2026
+
+DESCRIPCIÓN:
+    Controles de paginación estilo motor de búsqueda.
+
+    Se incluye desde busqueda.html al final de la sección de resultados.
+
+    CONTROLES:
+        - Selector de tamaño de página (10, 20, 50, 100, 200, 500).
+        - Primera, anterior, números de página, siguiente, última.
+        - Selector para saltar directamente a una página.
+
+    COMPORTAMIENTO:
+        Los enlaces conservan la consulta, el operador, la consulta
+        registrada (id_consulta) y el tamaño, para no perder el contexto
+        ni volver a registrar la consulta en la base.
+
+VARIABLES RECIBIDAS:
+    consulta:      texto buscado.
+    operador:      OR o AND.
+    id_consulta:   identificador de la consulta registrada.
+    pagina:        página actual (1..total_paginas).
+    tamano:        tamaño de página actual.
+    total_paginas: número total de páginas.
+    tamano_evaluacion: tamaño del conjunto evaluado (solo informativo).
+    totales_por_metodo: dict {metodo: total} para el resumen.
+===============================================================================
+#}
+
+{% set tamanos = [10, 20, 50, 100, 200, 500] %}
+
+{# Ventana de números de página visible alrededor de la actual. #}
+{% set ventana = 2 %}
+
+<div class="paginacion">
+
+    {# =====================================================================
+       SELECTOR DE TAMAÑO DE PÁGINA
+       ===================================================================== #}
+    <form
+        method="GET"
+        action="{{ url_for('busqueda.pagina_busqueda') }}"
+        class="paginacion-tamano"
+    >
+
+        <input type="hidden" name="consulta" value="{{ consulta }}">
+        <input type="hidden" name="operador" value="{{ operador }}">
+
+        {% if id_consulta %}
+        <input type="hidden" name="id_consulta" value="{{ id_consulta }}">
+        {% endif %}
+
+        <label for="selector-tamano">Resultados por página:</label>
+
+        <select
+            id="selector-tamano"
+            name="tamano"
+            onchange="this.form.submit()"
+        >
+            {% for valor in tamanos %}
+            <option value="{{ valor }}" {% if tamano == valor %}selected{% endif %}>
+                {{ valor }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <noscript>
+            <button type="submit" class="boton boton-pequeno boton-secundario">
+                Aplicar
+            </button>
+        </noscript>
+
+    </form>
+
+    {# =====================================================================
+       INFORMACIÓN DE LA PÁGINA ACTUAL
+       ===================================================================== #}
+    <p class="paginacion-resumen">
+        Página <strong>{{ pagina }}</strong> de
+        <strong>{{ total_paginas }}</strong>
+    </p>
+
+    {# =====================================================================
+       CONTROLES DE NAVEGACIÓN
+       ===================================================================== #}
+    {% if total_paginas > 1 %}
+
+    <nav class="paginacion-controles" aria-label="Paginación de resultados">
+
+        {# -----------------------------------------------------------------
+           PRIMERA PÁGINA
+           ----------------------------------------------------------------- #}
+        {% if pagina > 1 %}
+
+        <a
+            class="boton boton-pequeno boton-secundario"
+            href="{{ url_for('busqueda.pagina_busqueda',
+                             consulta=consulta, operador=operador,
+                             id_consulta=id_consulta,
+                             tamano=tamano, pagina=1) }}"
+            title="Primera página"
+        >
+            &laquo; Primera
+        </a>
+
+        <a
+            class="boton boton-pequeno boton-secundario"
+            href="{{ url_for('busqueda.pagina_busqueda',
+                             consulta=consulta, operador=operador,
+                             id_consulta=id_consulta,
+                             tamano=tamano, pagina=pagina - 1) }}"
+            title="Página anterior"
+        >
+            &lsaquo; Anterior
+        </a>
+
+        {% else %}
+
+        <span class="boton boton-pequeno boton-deshabilitado">&laquo; Primera</span>
+        <span class="boton boton-pequeno boton-deshabilitado">&lsaquo; Anterior</span>
+
+        {% endif %}
+
+        {# -----------------------------------------------------------------
+           NÚMEROS DE PÁGINA
+
+           Se muestra una ventana alrededor de la página actual para que
+           la barra no se desborde con cientos de páginas.
+           ----------------------------------------------------------------- #}
+        {% set desde = [1, pagina - ventana]|max %}
+        {% set hasta = [total_paginas, pagina + ventana]|min %}
+
+        {% if desde > 1 %}
+            <a
+                class="boton boton-pequeno boton-secundario"
+                href="{{ url_for('busqueda.pagina_busqueda',
+                                 consulta=consulta, operador=operador,
+                                 id_consulta=id_consulta,
+                                 tamano=tamano, pagina=1) }}"
+            >1</a>
+
+            {% if desde > 2 %}
+            <span class="paginacion-puntos">&hellip;</span>
+            {% endif %}
+        {% endif %}
+
+        {% for numero in range(desde, hasta + 1) %}
+
+            {% if numero == pagina %}
+
+            <span class="boton boton-pequeno boton-pagina-actual" aria-current="page">
+                {{ numero }}
+            </span>
+
+            {% else %}
+
+            <a
+                class="boton boton-pequeno boton-secundario"
+                href="{{ url_for('busqueda.pagina_busqueda',
+                                 consulta=consulta, operador=operador,
+                                 id_consulta=id_consulta,
+                                 tamano=tamano, pagina=numero) }}"
+            >
+                {{ numero }}
+            </a>
+
+            {% endif %}
+
+        {% endfor %}
+
+        {% if hasta < total_paginas %}
+            {% if hasta < total_paginas - 1 %}
+            <span class="paginacion-puntos">&hellip;</span>
+            {% endif %}
+
+            <a
+                class="boton boton-pequeno boton-secundario"
+                href="{{ url_for('busqueda.pagina_busqueda',
+                                 consulta=consulta, operador=operador,
+                                 id_consulta=id_consulta,
+                                 tamano=tamano, pagina=total_paginas) }}"
+            >{{ total_paginas }}</a>
+        {% endif %}
+
+        {# -----------------------------------------------------------------
+           SIGUIENTE Y ÚLTIMA
+           ----------------------------------------------------------------- #}
+        {% if pagina < total_paginas %}
+
+        <a
+            class="boton boton-pequeno boton-secundario"
+            href="{{ url_for('busqueda.pagina_busqueda',
+                             consulta=consulta, operador=operador,
+                             id_consulta=id_consulta,
+                             tamano=tamano, pagina=pagina + 1) }}"
+            title="Página siguiente"
+        >
+            Siguiente &rsaquo;
+        </a>
+
+        <a
+            class="boton boton-pequeno boton-secundario"
+            href="{{ url_for('busqueda.pagina_busqueda',
+                             consulta=consulta, operador=operador,
+                             id_consulta=id_consulta,
+                             tamano=tamano, pagina=total_paginas) }}"
+            title="Última página"
+        >
+            Última &raquo;
+        </a>
+
+        {% else %}
+
+        <span class="boton boton-pequeno boton-deshabilitado">Siguiente &rsaquo;</span>
+        <span class="boton boton-pequeno boton-deshabilitado">Última &raquo;</span>
+
+        {% endif %}
+
+    </nav>
+
+    {# =====================================================================
+       IR A UNA PÁGINA CONCRETA
+       ===================================================================== #}
+    <form
+        method="GET"
+        action="{{ url_for('busqueda.pagina_busqueda') }}"
+        class="paginacion-ir"
+    >
+
+        <input type="hidden" name="consulta" value="{{ consulta }}">
+        <input type="hidden" name="operador" value="{{ operador }}">
+        <input type="hidden" name="tamano" value="{{ tamano }}">
+
+        {% if id_consulta %}
+        <input type="hidden" name="id_consulta" value="{{ id_consulta }}">
+        {% endif %}
+
+        <label for="ir-a-pagina">Ir a la página:</label>
+
+        <select id="ir-a-pagina" name="pagina" onchange="this.form.submit()">
+            {% for numero in range(1, total_paginas + 1) %}
+            <option value="{{ numero }}" {% if numero == pagina %}selected{% endif %}>
+                {{ numero }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <noscript>
+            <button type="submit" class="boton boton-pequeno boton-secundario">
+                Ir
+            </button>
+        </noscript>
+
+    </form>
+
+    {% endif %}
+
+</div>

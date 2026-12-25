@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{#
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+ARCHIVO: apps/web/templates/evaluacion_consulta.html
+VERSIÓN: 1.0
+FECHA: 10/12/2026
+
+DESCRIPCIÓN:
+Métricas de una consulta concreta.
+
+Se abre en una pestaña nueva desde la barra de evaluación de la
+página de búsqueda.
+
+Muestra:
+- La consulta y su umbral de relevancia.
+- Los conteos de cada método: recuperados, VP, FP, FN.
+- Precisión, recall y F1 de cada método.
+- Los resultados de cada método con su juicio de relevancia.
+
+VARIABLES RECIBIDAS:
+consulta: datos de la consulta (texto, umbral, fecha, etc.).
+evaluacion: dict { metodos: { metodo: { conteos, precision, recall, f1 } } }.
+resultados: dict { metodo: [resultados] }.
+metodos: lista de los nombres de método.
+===============================================================================
+#}
+
+{% block titulo %}Métricas de la consulta - {{ nombre_aplicacion }}{% endblock %}
+
+{% block contenido %}
+
+{% if not consulta %}
+
+<section class="panel">
+    <h1 class="titulo-pagina">Consulta no encontrada</h1>
+    <p class="texto-introduccion">
+        La consulta solicitada no existe en la base de datos.
+    </p>
+</section>
+
+{% else %}
+
+<div class="encabezado-formulario">
+
+    <h1 class="titulo-pagina">
+        Métricas de la consulta
+    </h1>
+
+    <a class="boton boton-secundario" href="{{ url_for('evaluacion.panel_metricas') }}">
+        Panel general
+    </a>
+
+</div>
+
+<section class="panel">
+
+    <p class="consulta-resaltada consulta-grande">
+        &laquo;{{ consulta.texto_consulta }}&raquo;
+    </p>
+
+    <p class="texto-ayuda">
+        Registrada el {{ consulta.fecha_hora.strftime('%d/%m/%Y a las %H:%M') }}
+        &mdash; umbral de relevancia: <strong>{{ consulta.umbral_relevancia }}/10</strong>
+        &mdash; juicios emitidos: <strong>{{ evaluacion.cantidad_juicios }}</strong>
+    </p>
+
+</section>
+
+{# =====================================================================
+TABLA DE MÉTRICAS
+===================================================================== #}
+<section class="panel">
+
+    <h2 class="subtitulo">Resultados por método</h2>
+
+    <table class="tabla-metricas">
+
+        <thead>
+            <tr>
+                <th>Método</th>
+                <th>Recuperados</th>
+                <th>VP</th>
+                <th>FP</th>
+                <th>FN</th>
+                <th>Precisión</th>
+                <th>Recall</th>
+                <th>F1</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for metodo in metodos %}
+
+            {% set datos = evaluacion.metodos[metodo] %}
+
+            <tr>
+                <td><strong>{{ metodo }}</strong></td>
+                <td>{{ datos.conteos.cantidad_recuperados }}</td>
+                <td>{{ datos.conteos.verdaderos_positivos }}</td>
+                <td>{{ datos.conteos.falsos_positivos }}</td>
+                <td>{{ datos.conteos.falsos_negativos }}</td>
+
+                <td>
+                    <div class="barra-metrica">
+                        <span class="barra-metrica-relleno"
+                            style="width: {{ (datos.precision * 100)|round(1) }}%"></span>
+                    </div>
+                    <span class="valor-metrica">{{ "%.3f"|format(datos.precision) }}</span>
+                </td>
+
+                <td>
+                    {% if datos.recall is not none %}
+                    <div class="barra-metrica">
+                        <span class="barra-metrica-relleno" style="width: {{ (datos.recall * 100)|round(1) }}%"></span>
+                    </div>
+                    <span class="valor-metrica">{{ "%.3f"|format(datos.recall) }}</span>
+                    {% else %}
+                    <span class="valor-ausente">no calculable</span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if datos.f1 is not none %}
+                    <div class="barra-metrica">
+                        <span class="barra-metrica-relleno" style="width: {{ (datos.f1 * 100)|round(1) }}%"></span>
+                    </div>
+                    <span class="valor-metrica">{{ "%.3f"|format(datos.f1) }}</span>
+                    {% else %}
+                    <span class="valor-ausente">no calculable</span>
+                    {% endif %}
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    <p class="texto-ayuda">
+        VP = verdaderos positivos, FP = falsos positivos,
+        FN = falsos negativos.
+        Recall y F1 no son calculables si no hay documentos relevantes
+        entre los evaluados.
+    </p>
+
+</section>
+
+{# =====================================================================
+RESULTADOS Y JUICIOS
+===================================================================== #}
+<section class="panel">
+
+    <h2 class="subtitulo">Documentos recuperados y su relevancia</h2>
+
+    {% for metodo in metodos %}
+
+    {% if resultados[metodo] %}
+
+    <h3 class="subtitulo-seccion">{{ metodo }}</h3>
+
+    <table class="tabla-listado">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Título</th>
+                <th>Puntaje</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for resultado in resultados[metodo] %}
+            <tr>
+                <td>{{ resultado.posicion }}</td>
+                <td class="celda-titulo">
+                    <a href="{{ url_for('busqueda.detalle_documento', id_documento=resultado.id_documento) }}"
+                        target="_blank" rel="noopener noreferrer">
+                        {{ resultado.titulo }}
+                    </a>
+                </td>
+                <td>{{ "%.4f"|format(resultado.puntaje or 0) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% endif %}
+
+    {% endfor %}
+
+</section>
+
+{% endif %}
+
+{% endblock %}

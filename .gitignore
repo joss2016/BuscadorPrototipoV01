@@ -1,17 +1,18 @@
 
 # Archivos con credenciales
 .env
-
 # Archivos temporales de Python
 __pycache__/
-*.pyc
+*.py[cod]
 
 # Entornos virtuales
 venv/
 .venv/
 
-# Archivos temporales
+# Registros y temporales
 *.log
+tmp/
+_*.txt
 
 # Capturas y archivos generados por las pruebas de verificación
 qa_*.png
@@ -23,11 +24,21 @@ storage/
 # Caché de pruebas automáticas
 .pytest_cache/
 
+# Configuración local del editor
+.vscode/
+.idea/
 
-
-#Instrucciones Iniciales anteriores
-#.venv/
-#__pycache__/
-#.pytest_cache/
-#.env
-#*.pyc
+# =============================================================================
+# DOCUMENTACIÓN DE LA TESIS (material de consulta, no es código)
+# =============================================================================
+#
+# La carpeta doc_tesis/ guarda el documento de la tesis, papers, normativa
+# y otros materiales de referencia. NO se versiona porque:
+#   - Son archivos pesados (PDF, DOCX, XLS).
+#   - Pueden tener derechos de autor.
+#   - No forman parte del código del prototipo.
+#
+# Se conservan únicamente los README.md, que explican qué va allí.
+doc_tesis/**
+!doc_tesis/**/
+!doc_tesis/**/README.md

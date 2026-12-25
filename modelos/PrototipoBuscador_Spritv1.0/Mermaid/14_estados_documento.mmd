@@ -1,0 +1,34 @@
+stateDiagram-v2
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Estados - Ciclo de vida de un trabajo (Mermaid)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    [*] --> ImportadoDesdeExcel : importación Excel (INCOMPLETO)
+    ImportadoDesdeExcel : estado_completitud = INCOMPLETO
+    ImportadoDesdeExcel : sin archivo PDF asociado
+    ImportadoDesdeExcel : texto de búsqueda más corto
+
+    [*] --> Nuevo : carga manual o PDF
+    Nuevo : borrador
+
+    INCOMPLETO : Sin archivo PDF asociado
+    INCOMPLETO : Ingresado desde Excel
+
+    EN_REVISION : Archivo PDF asociado
+    EN_REVISION : Falta algún dato obligatorio
+
+    COMPLETO : Archivo PDF asociado
+    COMPLETO : Todos los datos obligatorios presentes
+
+    Nuevo --> COMPLETO : guardar con PDF y datos obligatorios
+    Nuevo --> EN_REVISION : guardar con PDF sin algún dato
+    Nuevo --> INCOMPLETO : guardar sin PDF (manual)
+
+    INCOMPLETO --> EN_REVISION : se carga el PDF (datos incompletos)
+    INCOMPLETO --> COMPLETO : se carga el PDF y se completan datos
+    EN_REVISION --> COMPLETO : se completan datos faltantes
+    COMPLETO --> EN_REVISION : se vacía un dato obligatorio
+
+    ImportadoDesdeExcel --> INCOMPLETO

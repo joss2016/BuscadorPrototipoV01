@@ -70,12 +70,23 @@ DESCRIPCIÓN:
     /* ========================================================================
        2. BOTÓN DE GUARDADO DE RELEVANCIA
 
-       En esta entrega el endpoint todavía no existe. El botón avisa al
-       usuario en lugar de enviar la evaluación, para no perder datos
-       silenciosamente.
+       Envía el juicio de relevancia (1 a 10) al servidor mediante fetch
+       y actualiza la interfaz sin recargar la página.
 
-       Cuando se implemente la ruta POST de relevancia, solo se reemplaza
-       el cuerpo de esta función por un envío fetch().
+       ENDPOINT: POST /evaluacion/relevancia
+
+       DATOS ENVIADOS:
+           id_consulta, id_documento, relevancia, metodo_observado
+
+       RESPUESTA (JSON):
+           { guardado, relevancia, relevante, umbral, evaluados,
+             total, metricas, mensaje }| { guardado: false, error }
+
+       COMPORTAMIENTO:
+           1. Desactiva el botón mientras se envía.
+           2. Muestra "Guardado" o el error.
+           3. Actualiza el indicador de estado del juicio.
+           4. Actualiza el contador de documentos evaluados.
        ====================================================================== */
 
     function conectarBotonesDeGuardado() {
@@ -86,24 +97,113 @@ DESCRIPCIÓN:
 
             boton.addEventListener("click", function () {
 
-                boton.disabled = true;
+                var idDocumento = boton.getAttribute("data-id-documento");
+                var idConsulta = boton.getAttribute("data-id-consulta");
+                var metodo = boton.getAttribute("data-metodo");
+                var idControl = boton.getAttribute("data-control");
+
+                if (!idConsulta) {
+                    boton.textContent = "Sin consulta";
+                    return;
+                }
+
+                var control = document.getElementById(idControl);
+
+                if (!control) {
+                    return;
+                }
+
+                // ------------------------------------------------------
+                // Estado previo del botón, para restaurarlo en error.
+                // ------------------------------------------------------
 
                 var textoOriginal = boton.textContent;
 
-                boton.textContent = "Pendiente...";
+                boton.disabled = true;
+                boton.textContent = "Guardando...";
 
-                setTimeout(function () {
+                fetch("/evaluacion/relevancia", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        id_consulta: idConsulta,
+                        id_documento: idDocumento,
+                        relevancia: control.value,
+                        metodo_observado: metodo
+                    })
+                })
+                    .then(function (respuesta) {
 
-                    boton.disabled = false;
+                        if (!respuesta.ok) {
+                            throw new Error("Error HTTP " + respuesta.status);
+                        }
 
-                    boton.textContent = textoOriginal;
+                        return respuesta.json();
+                    })
+                    .then(function (datos) {
 
-                    window.alert(
-                        "El registro de relevancia se habilitará en la " +
-                        "siguiente entrega del prototipo."
-                    );
+                        if (!datos.guardado) {
+                            throw new Error(
+                                (datos.error && datos.error.join(" ")) ||
+                                "No se pudo guardar"
+                            );
+                        }
 
-                }, 400);
+                        boton.textContent = "Guardado";
+
+                        // -------------------------------
+                        // Actualizar indicador del juicio.
+                        // -------------------------------
+
+                        var indicador = document.querySelector(
+                            '[data-estado-id="' + idControl + '"]'
+                        );
+
+                        if (indicador) {
+
+                            indicador.textContent =
+                                "Evaluado: " + datos.relevancia + "/10 " +
+                                (datos.relevante
+                                    ? "— relevante"
+                                    : "— no relevante");
+
+                            indicador.classList.toggle(
+                                "juicio-relevante",
+                                datos.relevante
+                            );
+                        }
+
+                        // -------------------------------
+                        // Actualizar contador.
+                        // -------------------------------
+
+                        var contador = document.querySelector(
+                            ".contador-evaluados"
+                        );
+
+                        if (contador) {
+                            contador.textContent = datos.evaluados;
+                        }
+
+                        setTimeout(function () {
+                            boton.textContent = "Guardar";
+                            boton.disabled = false;
+                        }, 1200);
+                    })
+                    .catch(function (error) {
+
+                        boton.textContent = "Error";
+                        boton.disabled = false;
+
+                        window.alert(
+                            "No se pudo guardar la relevancia: " +
+                            error.message
+                        );
+
+                        setTimeout(function () {
+                            boton.textContent = textoOriginal;
+                        }, 1500);
+                    });
             });
         });
     }

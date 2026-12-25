@@ -1,0 +1,403 @@
+@startuml 02_diagrama_de_clases
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Clases del sistema (PrototipoBuscador - Sprint v1.0)
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Diagrama de clases - Prototipo de búsqueda de trabajos de grado
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+    BackgroundColor #F8FAFD
+    BorderColor #1F4E79
+    ArrowColor #1F4E79
+}
+skinparam packageStyle rectangle
+
+' ---------------------------------------------------------------------------
+' CAPA DE PRESENTACIÓN (Vistas HTMl y controladores Flask)
+' ---------------------------------------------------------------------------
+
+package "Capa de presentación (Flask)" {
+
+    class "Aplicación Flask" as App {
+        + crear_aplicacion() : Flask
+        - registrar_rutas()
+    }
+
+    class "Controlador de sesión" as CtlSesion {
+        + ingreso() : Respuesta
+        + salir() : Redirección
+    }
+
+    class "Controlador de búsqueda" as CtlBusqueda {
+        + pagina_busqueda() : Respuesta
+        + detalle_documento(id) : Respuesta
+    }
+
+    class "Controlador de documentos" as CtlDocumentos {
+        + lista() : Respuesta
+        + nuevo() : Respuesta
+        + precargar() : Respuesta
+        + guardar() : Respuesta
+        + editar(id) : Respuesta
+        + modificar(id) : Respuesta
+        + eliminar(id) : Respuesta
+        + ver_archivo(id) : Archivo
+        + importar() : Respuesta
+    }
+
+    class "Controlador de evaluación" as CtlEvaluacion {
+        + guardar_relevancia() : JSON
+        + ver_consulta(id) : Respuesta
+        + panel_metricas() : Respuesta
+    }
+}
+
+' ---------------------------------------------------------------------------
+' CAPA DE NEGOCIO: BÚSQUEDA
+' ---------------------------------------------------------------------------
+
+package "Capa de búsqueda" {
+
+    class "Preprocesamiento" as Preprocesamiento <<módulo>> {
+        + normalizar_texto(texto) : str
+        + tokenizar(texto) : list
+        + quitar_palabras_vacias(tokens) : list
+        + procesar_texto(texto) : list
+        + reducir_termino(termino) : str
+        + extraer_terminos_consulta(consulta) : list
+        + construir_texto_busqueda_combinado(campos) : str
+    }
+
+    abstract class "Motor de búsqueda" as MotorBusqueda {
+        # nombre : str
+        # documentos : list
+        # documentos_por_id : dict
+        # indice : dict
+        # longitudes : dict
+        # total_documentos : int
+        # longitud_promedio : float
+        + {abstract} buscar(consulta, limite) : list
+        # _resultado(id_doc, puntaje, posicion, detalle) : dict
+    }
+
+    class "Motor Booleano" as MotorBooleano {
+        - PALABRAS_OPERADORES : dict
+        - SIMBOLOS_OPERADORES : dict
+        + ultimo_operador_aplicado : str
+        + ultimo_operador_respaldo : str
+        + analizar_consulta(consulta) : list
+        + buscar(consulta, limite, operador) : list
+        - _evaluar(elementos, operador) : tuple
+        + obtener_terminos_de_consulta(consulta) : list
+    }
+
+    class "Motor TF-IDF" as MotorTFIDF {
+        + buscar(consulta, limite) : list
+        - _calcular_idf(termino) : float
+    }
+
+    class "Motor BM25" as MotorBM25 {
+        - k1 : float
+        - b : float
+        + buscar(consulta, limite) : list
+        - _calcular_idf(termino) : float
+        + obtener_parametros() : dict
+    }
+
+    class "Comparador de motores" as Comparador {
+        + ejecutar_busqueda_comparativa(consulta, limite, operador, k1, b, documentos) : dict
+        + construir_indice_invertido(documentos) : tuple
+        + obtener_posting_compatible(indice, termino) : dict
+    }
+}
+
+' ---------------------------------------------------------------------------
+' CAPA DE NEGOCIO: DOCUMENTOS
+' ---------------------------------------------------------------------------
+
+package "Capa de documentos" {
+
+    class "Repositorio de documentos" as RepoDocs <<módulo>> {
+        + contar_documentos() : int
+        + obtener_documentos(limite) : list
+        + obtener_documento_detalle(id) : dict
+        + obtener_documento_para_edicion(id) : dict
+        + obtener_documentos_para_busqueda() : list
+        + guardar_documento(datos, id, origen) : tuple
+        + eliminar_documento(id) : bool
+        + fusionar_datos(inferior, superior) : dict
+    }
+
+    class "Detección de duplicados" as Duplicados <<módulo>> {
+        + TIPO_HASH, TIPO_CODIGO, TIPO_HUELLA : str
+        + normalizar_codigo_biblioteca(codigo) : str
+        + extraer_codigo_de_nombre_archivo(nombre) : tuple
+        + calcular_hash_archivo(ruta) : str
+        + calcular_huella_metadatos(titulo, autor, anio) : str
+        + buscar_duplicado(hash, codigo, huella) : dict
+        + normalizar_datos_duplicados(documento) : dict
+        + calcular_estado_completitud(datos, tiene_archivo) : str
+        + campos_faltantes(datos) : list
+    }
+
+    class "Precarga del formulario" as Precarga <<módulo>> {
+        + CAMPOS_FORMULARIO : tuple
+        + formulario_vacio() : dict
+        + resultado_a_formulario(resultado) : dict
+        + precargar_desde_pdf(ruta_pdf, codigo) : tuple
+    }
+
+    class "Importación desde Excel" as ImportExcel <<módulo>> {
+        + MAPEO_CABECERAS : dict
+        + normalizar_cabecera(cabecera) : str
+        + construir_mapa_columnas(cabeceras) : tuple
+        + leer_filas(ruta, hoja) : tuple
+        + fila_a_documento(fila, mapa) : dict
+        + importar_excel(ruta, id_usuario, nombre) : dict
+    }
+
+    class "Identificación de metadatos PDF" as MetadatosPDF <<módulo>> {
+        + identificar_metadatos(ruta_pdf) : dict
+        + identificar_titulo(lineas, programa) : dict
+        + identificar_autor(lineas) : dict
+        + identificar_tutor(lineas) : dict
+        + identificar_tipo_trabajo(texto) : dict
+        + identificar_anio(lineas) : dict
+        + quitar_comillas_externas(texto) : str
+    }
+
+    class "Validación y extracción PDF" as PdfUtil <<módulo>> {
+        + validar_pdf(ruta) : dict
+        + extraer_texto_pdf(ruta) : dict
+    }
+
+    class "Normalización de personas" as Nombres <<módulo>> {
+        + convertir_a_formato_canonico(nombre) : str
+        + quitar_prefijo_academico(nombre) : str
+        + procesar_celda_personas(celda) : list
+        + normalizar_nombre(celda) : list
+    }
+}
+
+' ---------------------------------------------------------------------------
+' CAPA DE NEGOCIO: EVALUACIÓN Y MÉTRICAS
+' ---------------------------------------------------------------------------
+
+package "Capa de evaluación" {
+
+    class "Repositorio de evaluación" as RepoEval <<módulo>> {
+        + registrar_consulta(...) : int
+        + obtener_consulta(id) : dict
+        + registrar_resultados(id_consulta, resultados)
+        + obtener_resultados_de_consulta(id_consulta) : list
+        + guardar_juicio(id_consulta, id_doc, relevancia, ...)
+        + obtener_juicios(id_consulta, id_usuario) : dict
+        + contar_juicios(id_consulta) : int
+    }
+
+    class "Cálculo de métricas" as Metricas <<módulo>> {
+        + calcular_conteos(recuperados, relevantes) : dict
+        + calcular_precision(vp, fp) : float
+        + calcular_recall(vp, fn) : float
+        + calcular_f1(precision, recall) : float
+        + calcular_metricas_consulta(id_consulta, umbral) : dict
+        + resumir_por_metodo(id_usuario, umbral) : dict
+        + obtener_valores_por_metodo(...) : dict
+    }
+
+    class "Análisis estadístico" as Estadistica <<módulo>> {
+        + prueba_friedman(datos) : dict
+        + prueba_wilcoxon(diferencias) : dict
+        + ajuste_holm(p_valores) : list
+        + analizar_metrica(valores) : dict
+        + interpretar(resultado) : str
+    }
+
+    class "Repositorio de usuarios" as RepoUsuarios <<módulo>> {
+        + registrar_usuario(nombre, correo, celular) : tuple
+        + iniciar_sesion(id_usuario, id_sesion, ...)
+        + obtener_usuario(id_usuario) : dict
+        + cerrar_sesion(id_sesion)
+    }
+}
+
+' ---------------------------------------------------------------------------
+' MODELO DE DATOS (ENTIDADES PERSISTIDAS)
+' ---------------------------------------------------------------------------
+
+package "Modelo de datos (PostgreSQL)" {
+
+    class "Documento" as Documento {
+        id_documento : bigserial
+        titulo_original : varchar(1000)
+        titulo_normalizado : varchar(1000)
+        tipo_trabajo_original : varchar(150)
+        nivel_academico : varchar(20)
+        anio_publicacion : smallint
+        resumen_original : text
+        palabras_clave_original : varchar(1000)
+        codigo_biblioteca_original : varchar(200)
+        codigo_biblioteca_normalizado : varchar(200)
+        hash_sha256 : char(64)
+        huella_metadatos : char(64)
+        estado_registro : varchar(20)
+        estado_completitud : varchar(20)
+        origen_registro : varchar(20)
+        texto_busqueda_combinado : text
+        ruta_archivo : varchar(500)
+    }
+
+    class "Persona" as Persona {
+        id_persona : bigserial
+        nombre_completo : varchar(300)
+        nombre_normalizado : varchar(300)
+        fecha_registro : timestamptz
+    }
+
+    class "DocumentoPersona" as DocumentoPersona {
+        id_documento_persona : bigserial
+        id_documento : bigint
+        id_persona : bigint
+        rol : varchar(20)
+        designacion_original : varchar(150)
+        orden : smallint
+    }
+
+    class "Consulta" as Consulta {
+        id_consulta : bigserial
+        id_usuario : bigint
+        texto_consulta_original : varchar(300)
+        texto_consulta_normalizado : varchar(300)
+        parametros_booleano : jsonb
+        parametros_tfidf : jsonb
+        parametros_bm25 : jsonb
+        limite_resultados : smallint
+        umbral_relevancia : smallint
+        total_documentos_repositorio : integer
+        fecha_consulta : timestamptz
+    }
+
+    class "ResultadoBusqueda" as ResultadoBusqueda {
+        id_resultado : bigserial
+        id_consulta : bigint
+        id_documento : bigint
+        metodo : varchar(20)
+        posicion : smallint
+        puntaje : double precision
+        detalle : text
+    }
+
+    class "JuicioRelevancia" as JuicioRelevancia {
+        id_juicio : bigserial
+        id_consulta : bigint
+        id_documento : bigint
+        id_usuario : bigint
+        relevancia : smallint
+        metodo_observado : varchar(20)
+        cantidad_modificaciones : integer
+        fecha_juicio : timestamptz
+    }
+
+    class "MetricaEvaluacion" as MetricaEvaluacion {
+        id_metrica : bigserial
+        id_consulta : bigint
+        metodo : varchar(20)
+        precision : double precision
+        recall : double precision
+        f1 : double precision
+        verdaderos_positivos : smallint
+        falsos_positivos : smallint
+        falsos_negativos : smallint
+        umbral_relevancia : smallint
+    }
+
+    class "Usuario" as UsuarioEnt {
+        id_usuario : bigserial
+        tipo_usuario : varchar(20)
+        nombre_visible : varchar(150)
+        correo_electronico : varchar(150)
+        numero_celular : varchar(30)
+        fecha_registro : timestamptz
+    }
+
+    class "SesionUsuario" as SesionUsuario {
+        id_sesion : bigserial
+        id_usuario : bigint
+        identificador_sesion : varchar(64)
+        direccion_ip : varchar(45)
+        agente_usuario : varchar(300)
+        fecha_ingreso : timestamptz
+    }
+
+    class "ImportacionExcel" as ImportacionExcel {
+        id_importacion : bigserial
+        id_usuario : bigint
+        nombre_archivo : varchar(300)
+        total_filas : integer
+        filas_importadas : integer
+        filas_duplicadas : integer
+        filas_completadas : integer
+        filas_con_error : integer
+        detalle_resultado : jsonb
+        fecha_importacion : timestamptz
+    }
+}
+
+' ---------------------------------------------------------------------------
+' RELACIONES
+' ---------------------------------------------------------------------------
+
+' Herencia de motores.
+MotorBooleano --|> MotorBusqueda
+MotorTFIDF --|> MotorBusqueda
+MotorBM25 --|> MotorBusqueda
+
+' Uso de preprocesamiento por todos los motores.
+MotorBusqueda ..> Preprocesamiento : usa
+Comparador ..> Preprocesamiento : usa
+
+' Comparador coordina los tres motores.
+Comparador --> MotorBooleano
+Comparador --> MotorTFIDF
+Comparador --> MotorBM25
+
+' La precarga usa duplicados, metadatos y repositorio.
+Precarga ..> Duplicados : detecta duplicados
+Precarga ..> MetadatosPDF : extrae datos
+Precarga ..> PdfUtil : valida y extrae
+Precarga ..> RepoDocs : fusiona datos
+
+ImportExcel ..> Duplicados : normaliza códigos
+ImportExcel ..> RepoDocs : guarda documentos
+
+' Los controladores delegan en los módulos de negocio.
+CtlBusqueda ..> Comparador : ejecuta búsqueda
+CtlBusqueda ..> RepoEval : registra consulta
+CtlBusqueda ..> RepoDocs : obtiene detalle
+CtlDocumentos ..> Precarga : precarga PDF
+CtlDocumentos ..> RepoDocs : lectura y escritura
+CtlDocumentos ..> ImportExcel : importa Excel
+CtlDocumentos ..> Duplicados : estados y códigos
+CtlEvaluacion ..> RepoEval : guarda juicios
+CtlEvaluacion ..> Metricas : calcula métricas
+CtlEvaluacion ..> Estadistica : contraste
+CtlSesion ..> RepoUsuarios : registra e inicia sesión
+
+' Relaciones del modelo de datos.
+Documento "1" -- "0..*" DocumentoPersona : tiene participantes
+Persona "1" -- "0..*" DocumentoPersona : participa en
+Documento "1" -- "0..*" ResultadoBusqueda : aparece en
+Consulta "1" -- "0..*" ResultadoBusqueda : produce
+Consulta "1" -- "0..*" JuicioRelevancia : evalúa
+Documento "1" -- "0..*" JuicioRelevancia : se evalúa en
+UsuarioEnt "1" -- "0..*" JuicioRelevancia : emite
+Consulta "1" -- "0..*" MetricaEvaluacion : tiene
+UsuarioEnt "1" -- "0..*" Consulta : realiza
+UsuarioEnt "1" -- "0..*" SesionUsuario : inicia
+UsuarioEnt "1" -- "0..*" ImportacionExcel : realiza
+
+@enduml

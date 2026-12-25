@@ -1,0 +1,55 @@
+@startuml 14_estados_documento
+' ============================================================================
+' PROYECTO: Prototipo de búsqueda de trabajos de grado
+' DIAGRAMA: Estados - Ciclo de vida de un trabajo de grado
+' FECHA:    14/12/2026
+' ============================================================================
+
+title Estados del registro de un trabajo de grado
+
+skinparam shadowing false
+
+[*] --> ImportadoDesdeExcel : importación Excel\n(estado_completitud=INCOMPLETO)
+
+state "INCOMPLETO" as INCOMPLETO {
+    INCOMPLETO : Sin archivo PDF asociado
+    INCOMPLETO : Ingresado desde Excel
+    INCOMPLETO : Texto de búsqueda más corto
+}
+
+state "EN_REVISION" as EN_REVISION {
+    EN_REVISION : Archivo PDF asociado
+    EN_REVISION : Falta algún dato obligatorio
+    EN_REVISION : (título, autor, tutor o año)
+}
+
+state "COMPLETO" as COMPLETO {
+    COMPLETO : Archivo PDF asociado
+    COMPLETO : Todos los datos obligatorios presentes
+}
+
+[*] --> Nuevo : Carga manual o PDF
+
+state "Nuevo (borrador)" as Nuevo
+Nuevo --> COMPLETO : guardar con PDF\ny datos obligatorios
+Nuevo --> EN_REVISION : guardar con PDF\nsin algún dato obligatorio
+Nuevo --> INCOMPLETO : guardar sin PDF\n(manual)
+
+INCOMPLETO --> EN_REVISION : se carga el PDF del trabajo\n(datos obligatorios incompletos)
+INCOMPLETO --> COMPLETO : se carga el PDF y se\ncompletan los datos obligatorios
+EN_REVISION --> COMPLETO : se completan los datos\nfaltantes y se guarda
+COMPLETO --> EN_REVISION : se vacía un dato obligatorio\n(revisión manual)
+
+note right of INCOMPLETO
+  Los registros importados de Excel
+  quedan con estado_completitud = INCOMPLETO
+  y origen_registro = EXCEL.
+end note
+
+note right of COMPLETO
+  El estado describe la INFORMACIÓN del registro,
+  no la existencia del archivo: un registro de Excel
+  con su PDF guardado deja de estar INCOMPLETO.
+end note
+
+@enduml

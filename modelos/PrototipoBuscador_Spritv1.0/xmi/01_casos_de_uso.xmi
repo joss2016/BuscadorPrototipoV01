@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ============================================================================
+     PROYECTO: Prototipo de búsqueda de trabajos de grado
+     MODELO:   Casos de uso (XMI 2.5 / UML 2.5)
+     FECHA:    14/12/2026
+     Herramienta destino: StarUML, Visual Paradigm, Enterprise Architect, Papyrus
+     ============================================================================ -->
+<xmi:XMI xmlns:xmi="http://www.omg.org/spec/XMI/20131001"
+         xmlns:uml="http://www.omg.org/spec/UML/20131001"
+         xmi:version="20131001">
+
+  <xmi:Documentation exporter="PrototipoBuscador" exporterVersion="1.0"/>
+
+  <uml:Model xmi:id="Model_1" name="PrototipoBuscador_Spritv1.0">
+    <packagedElement xmi:type="uml:Package" xmi:id="Package_Sistema" name="Sistema">
+
+      <!-- ACTORES -->
+      <packagedElement xmi:type="uml:Actor" xmi:id="Actor_Usuario" name="Usuario investigador"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="Actor_Anonimo" name="Usuario anonimo"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="Actor_Admin" name="Administrador"/>
+
+      <!-- HERENCIA: el anónimo es un tipo de usuario -->
+      <packagedElement xmi:type="uml:Generalization" xmi:id="Gen_Anonimo_Usuario"
+                       general="Actor_Usuario" specific="Actor_Anonimo"/>
+
+      <!-- CASOS DE USO -->
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_01" name="Ingresar al sistema"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_02" name="Registrarse como usuario anonimo"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_03" name="Cerrar sesion"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_04" name="Listar trabajos de grado"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_05" name="Ver detalle de un trabajo de grado"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_06" name="Abrir el archivo PDF del trabajo"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_07" name="Agregar trabajo de grado"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_08" name="Precargar datos desde un archivo PDF"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_09" name="Modificar trabajo de grado"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_10" name="Eliminar trabajo de grado"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_11" name="Importar trabajos desde Excel"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_12" name="Buscar con los tres metodos"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_13" name="Buscar con el metodo Booleano"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_14" name="Buscar con el metodo TF-IDF"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_15" name="Buscar con el metodo BM25"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_16" name="Elegir operador booleano OR o AND"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_17" name="Paginar resultados"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_18" name="Evaluar relevancia de un documento"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_19" name="Ver metricas de una consulta"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_20" name="Ver panel general de metricas"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_21" name="Filtrar metricas por umbral"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_22" name="Ver contraste estadistico"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_23" name="Detectar trabajo ya registrado"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="UC_24" name="Mostrar datos registrados y datos del PDF"/>
+
+      <!-- ASOCIACIONES ACTOR - CASO DE USO -->
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_01" memberEnd="AssEnd_01a AssEnd_01b">
+        <ownedEnd xmi:id="AssEnd_01a" type="Actor_Usuario" association="Ass_01"/>
+        <ownedEnd xmi:id="AssEnd_01b" type="UC_01" association="Ass_01"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_02" memberEnd="AssEnd_02a AssEnd_02b">
+        <ownedEnd xmi:id="AssEnd_02a" type="Actor_Usuario" association="Ass_02"/>
+        <ownedEnd xmi:id="AssEnd_02b" type="UC_02" association="Ass_02"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_03" memberEnd="AssEnd_03a AssEnd_03b">
+        <ownedEnd xmi:id="AssEnd_03a" type="Actor_Usuario" association="Ass_03"/>
+        <ownedEnd xmi:id="AssEnd_03b" type="UC_03" association="Ass_03"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_04" memberEnd="AssEnd_04a AssEnd_04b">
+        <ownedEnd xmi:id="AssEnd_04a" type="Actor_Usuario" association="Ass_04"/>
+        <ownedEnd xmi:id="AssEnd_04b" type="UC_04" association="Ass_04"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_05" memberEnd="AssEnd_05a AssEnd_05b">
+        <ownedEnd xmi:id="AssEnd_05a" type="Actor_Usuario" association="Ass_05"/>
+        <ownedEnd xmi:id="AssEnd_05b" type="UC_05" association="Ass_05"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_07" memberEnd="AssEnd_07a AssEnd_07b">
+        <ownedEnd xmi:id="AssEnd_07a" type="Actor_Usuario" association="Ass_07"/>
+        <ownedEnd xmi:id="AssEnd_07b" type="UC_07" association="Ass_07"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_09" memberEnd="AssEnd_09a AssEnd_09b">
+        <ownedEnd xmi:id="AssEnd_09a" type="Actor_Usuario" association="Ass_09"/>
+        <ownedEnd xmi:id="AssEnd_09b" type="UC_09" association="Ass_09"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_10" memberEnd="AssEnd_10a AssEnd_10b">
+        <ownedEnd xmi:id="AssEnd_10a" type="Actor_Usuario" association="Ass_10"/>
+        <ownedEnd xmi:id="AssEnd_10b" type="UC_10" association="Ass_10"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_11" memberEnd="AssEnd_11a AssEnd_11b">
+        <ownedEnd xmi:id="AssEnd_11a" type="Actor_Usuario" association="Ass_11"/>
+        <ownedEnd xmi:id="AssEnd_11b" type="UC_11" association="Ass_11"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_12" memberEnd="AssEnd_12a AssEnd_12b">
+        <ownedEnd xmi:id="AssEnd_12a" type="Actor_Usuario" association="Ass_12"/>
+        <ownedEnd xmi:id="AssEnd_12b" type="UC_12" association="Ass_12"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_18" memberEnd="AssEnd_18a AssEnd_18b">
+        <ownedEnd xmi:id="AssEnd_18a" type="Actor_Usuario" association="Ass_18"/>
+        <ownedEnd xmi:id="AssEnd_18b" type="UC_18" association="Ass_18"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_19" memberEnd="AssEnd_19a AssEnd_19b">
+        <ownedEnd xmi:id="AssEnd_19a" type="Actor_Usuario" association="Ass_19"/>
+        <ownedEnd xmi:id="AssEnd_19b" type="UC_19" association="Ass_19"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_20" memberEnd="AssEnd_20a AssEnd_20b">
+        <ownedEnd xmi:id="AssEnd_20a" type="Actor_Usuario" association="Ass_20"/>
+        <ownedEnd xmi:id="AssEnd_20b" type="UC_20" association="Ass_20"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_Admin_11" memberEnd="AssEnd_A11a AssEnd_A11b">
+        <ownedEnd xmi:id="AssEnd_A11a" type="Actor_Admin" association="Ass_Admin_11"/>
+        <ownedEnd xmi:id="AssEnd_A11b" type="UC_11" association="Ass_Admin_11"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="Ass_Admin_10" memberEnd="AssEnd_A10a AssEnd_A10b">
+        <ownedEnd xmi:id="AssEnd_A10a" type="Actor_Admin" association="Ass_Admin_10"/>
+        <ownedEnd xmi:id="AssEnd_A10b" type="UC_10" association="Ass_Admin_10"/>
+      </packagedElement>
+
+      <!-- INCLUSIONES -->
+      <packagedElement xmi:type="uml:Include" xmi:id="Inc_07_08"
+                       supplier="UC_08" client="UC_07"/>
+      <packagedElement xmi:type="uml:Include" xmi:id="Inc_07_23"
+                       supplier="UC_23" client="UC_07"/>
+      <packagedElement xmi:type="uml:Include" xmi:id="Inc_09_08"
+                       supplier="UC_08" client="UC_09"/>
+      <packagedElement xmi:type="uml:Include" xmi:id="Inc_12_13"
+                       supplier="UC_13" client="UC_12"/>
+      <packagedElement xmi:type="uml:Include" xmi:id="Inc_12_14"
+                       supplier="UC_14" client="UC_12"/>
+      <packagedElement xmi:type="uml:Include" xmi:id="Inc_12_15"
+                       supplier="UC_15" client="UC_12"/>
+      <packagedElement xmi:type="uml:Include" xmi:id="Inc_12_17"
+                       supplier="UC_17" client="UC_12"/>
+      <packagedElement xmi:type="uml:Include" xmi:id="Inc_13_16"
+                       supplier="UC_16" client="UC_13"/>
+      <packagedElement xmi:type="uml:Include" xmi:id="Inc_18_19"
+                       supplier="UC_19" client="UC_18"/>
+      <packagedElement xmi:type="uml:Include" xmi:id="Inc_19_22"
+                       supplier="UC_22" client="UC_19"/>
+      <packagedElement xmi:type="uml:Include" xmi:id="Inc_23_24"
+                       supplier="UC_24" client="UC_23"/>
+
+      <!-- EXTENSIONES -->
+      <packagedElement xmi:type="uml:Extend" xmi:id="Ext_06_05"
+                       supplier="UC_06" client="UC_05"/>
+      <packagedElement xmi:type="uml:Extend" xmi:id="Ext_08_07"
+                       supplier="UC_08" client="UC_07"/>
+      <packagedElement xmi:type="uml:Extend" xmi:id="Ext_21_20"
+                       supplier="UC_21" client="UC_20"/>
+
+    </packagedElement>
+  </uml:Model>
+</xmi:XMI>

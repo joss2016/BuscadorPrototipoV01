@@ -1,0 +1,86 @@
+flowchart LR
+    %% ==========================================================================
+    %% PROYECTO: Prototipo de búsqueda de trabajos de grado
+    %% DIAGRAMA: Casos de uso (Mermaid - aproximación con flowchart)
+    %% FECHA:    14/12/2026
+    %% ==========================================================================
+
+    Usuario["Usuario investigador"]
+    Anonimo["Usuario anónimo"]
+    Admin["Administrador"]
+
+    Anonimo -. "es un tipo de" .-> Usuario
+
+    subgraph Sistema["Sistema: Prototipo de búsqueda de trabajos de grado"]
+
+        subgraph Sesion["Sesión y acceso"]
+            UC01(["Ingresar al sistema"])
+            UC02(["Registrarse como usuario anónimo"])
+            UC03(["Cerrar sesión"])
+        end
+
+        subgraph Repo["Gestión del repositorio"]
+            UC04(["Listar trabajos de grado"])
+            UC05(["Ver detalle de un trabajo"])
+            UC06(["Abrir el archivo PDF"])
+            UC07(["Agregar trabajo de grado"])
+            UC08(["Precargar datos desde PDF"])
+            UC09(["Modificar trabajo de grado"])
+            UC10(["Eliminar trabajo de grado"])
+            UC11(["Importar trabajos desde Excel"])
+        end
+
+        subgraph Busqueda["Búsqueda comparativa"]
+            UC12(["Buscar con los tres métodos"])
+            UC13(["Buscar con método Booleano"])
+            UC14(["Buscar con método TF-IDF"])
+            UC15(["Buscar con método BM25"])
+            UC16(["Elegir operador booleano OR / AND"])
+            UC17(["Paginar resultados"])
+        end
+
+        subgraph Evaluacion["Evaluación y métricas"]
+            UC18(["Evaluar relevancia de un documento"])
+            UC19(["Ver métricas de una consulta"])
+            UC20(["Ver panel general de métricas"])
+            UC21(["Filtrar métricas por umbral"])
+            UC22(["Ver contraste estadístico"])
+        end
+
+        subgraph Duplicados["Detección de duplicados"]
+            UC23(["Detectar trabajo ya registrado"])
+            UC24(["Mostrar datos registrados y datos del PDF"])
+        end
+    end
+
+    Usuario --> UC01
+    Usuario --> UC02
+    Usuario --> UC03
+    Usuario --> UC04
+    Usuario --> UC05
+    Usuario --> UC07
+    Usuario --> UC09
+    Usuario --> UC10
+    Usuario --> UC11
+    Usuario --> UC12
+    Usuario --> UC18
+    Usuario --> UC19
+    Usuario --> UC20
+
+    Admin --> UC11
+    Admin --> UC10
+
+    UC07 -. "incluye" .-> UC08
+    UC07 -. "incluye" .-> UC23
+    UC09 -. "incluye cuando hay PDF" .-> UC08
+    UC12 -. "incluye" .-> UC13
+    UC12 -. "incluye" .-> UC14
+    UC12 -. "incluye" .-> UC15
+    UC12 -. "incluye" .-> UC17
+    UC13 -. "incluye" .-> UC16
+    UC18 -. "incluye cuando evalúa" .-> UC19
+    UC19 -. "incluye" .-> UC22
+    UC23 -. "incluye" .-> UC24
+    UC06 -. "extiende" .-> UC05
+    UC08 -. "extiende" .-> UC07
+    UC21 -. "extiende" .-> UC20

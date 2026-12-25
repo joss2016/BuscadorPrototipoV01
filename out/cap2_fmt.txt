@@ -1,0 +1,76 @@
+CAPITULO II: MARCO TEORICO RESUMEN El presente capítulo desarrolla los fundamentos conceptuales, modelos y métricas que sustentan la evaluación comparativa de los métodos Booleano, TF-IDF y BM25 aplicados a la recuperación de trabajos de grado de la Carrera de Informática de la Universidad Mayor de San Andrés (UMSA).
+Se articulan los conceptos de Recuperación de Información (IR), los tres modelos clásicos objeto de estudio, las métricas de efectividad, los fundamentos estadísticos para la comparación y las tecnologías de soporte al prototipo experimental Recuperación de Información La Recuperación de Información (Information Retrieval IR) es el área de la informática dedicada a encontrar material de naturaleza
+ no estructurada (principalmente texto) que satisfaga una necesidad de información a partir de grandes colecciones de documentos (Manning, Raghavan y Schütze, 2009).
+A diferencia de la recuperación de datos estructurados (consultas SQL exactas), la IR lidia con la vaguedad del lenguaje natural, la ambigüedad semántica y la necesidad de ordenar los resultados por grado de relevancia estimada.
+En el contexto de repositorios académicos institucionales, la IR adquiere un rol crítico: permite a estudiantes, docentes e investigadores localizar antecedentes, metodologías, resultados y vacíos de investigación en trabajos de grado previos.
+La efectividad del sistema depende de: (1) la calidad de la representación de los documentos, (2) el método de ranking empleado, (3) la formulación de la consulta y (4) la disponibilidad de juicios de relevancia para evaluar el desempeño.
+Los sistemas de IR clásicos se organizan alrededor de tres componentes principales: Indexación: construcción de estructuras de datos (índice invertido) que permiten localizar rápidamente los documentos que contienen términos específicos.
+Representación de consultas y documentos: transformación de texto libre en representaciones manipulables (conjuntos de términos, vectores de pesos, scores probabilísticos).
+Ranking y recuperación: aplicación de una función de similitud o probabilidad de relevancia que ordena los documentos candidatos.
+Modelos Clásicos de Recuperación Históricamente, tres familias de modelos han dominado la IR documental: Modelo Booleano (años 1950-1970): recuperación exacta basada en álgebra de conjuntos y operadores lógicos.
+No produce ranking.
+Modelo de Espacio Vectorial con ponderación TF-IDF (años 1970-1990): representa documentos y consultas como vectores y permite ranking por similitud coseno.
+Modelos probabilísticos, especialmente BM25 / Okapi BM25 (años 1990- actualidad): estiman la probabilidad de relevancia de un documento dada una consulta, incorporando saturación de frecuencia y normalización por longitud.
+Estos tres modelos constituyen la línea base de la mayoría de los motores de búsqueda documentales institucionales y comerciales, y son los seleccionados para la evaluación comparativa del presente trabajo por su bajo costo computacional, interpretabilidad y amplia adopción en repositorios académicos.
+Modelo Booleano Fundamento teórico El modelo booleano trata cada documento como un conjunto de términos y cada consulta como una expresión lógica construida con los operadores AND (intersección), OR (unión) y NOT (diferencia).
+Un documento es recuperado si y solo si satisface exactamente la condición lógica de la consulta.
+No existe noción de grado de relevancia: el resultado es un conjunto no ordenado.
+La estructura de datos fundamental es el índice invertido: para cada término del vocabulario se almacena la lista ordenada de identificadores de documentos (postings list) en los que aparece.
+Las operaciones de intersección, unión y diferencia se realizan eficientemente sobre listas ordenadas.
+Procesamiento de consultas Dada una consulta como recuperación AND información AND NOT agentes , el sistema: Recupera las postings lists de los términos recuperación información agentes Calcula la intersección de las dos primeras listas.
+Resta (diferencia de conjuntos) la lista de agentes Devuelve el conjunto resultante sin orden de relevancia.
+Ventajas y limitaciones Ventajas: control preciso por parte del usuario experto, implementación sencilla y muy rápida, utilidad en dominios donde se requiere exhaustividad exacta (legal, médico, bibliotecario).
+Limitaciones: ausencia de ranking, sensibilidad a la formulación de la consulta (consultas demasiado estrictas producen cero resultados;
+demasiado permisivas producen demasiados), no modela la importancia relativa de los términos ni la longitud de los documentos.
+Modelo Vectorial y TF-IDF Motivación (poner mismos subtítulos al booleano) El modelo booleano no distingue entre un documento que contiene muchas veces un término importante y otro que lo contiene una sola vez.
+La ponderación TF-IDF introduce la idea de asignar pesos a los términos según su importancia local (dentro del documento) y global (dentro de la colección).
+Componentes de TF-IDF Term Frequency (TF): frecuencia del término t en el documento d.
+Variantes habituales incluyen el conteo crudo y el escalado sublineal 1 + log(tf).
+tf(t,d) = f_{t,d} ó 1 + log(f_{t,d}) Inverse Document Frequency (IDF): mide la rareza o capacidad discriminativa del término en toda la colección de N documentos: idf(t) = log( N / df(t) ) donde df(t) es el número de documentos que contienen el término t.
+Términos que aparecen en casi todos los documentos reciben un IDF cercano a cero.
+Peso TF-IDF: w(t,d) = tf(t,d) × idf(t) Modelo de Espacio Vectorial Cada documento y cada consulta se representan como vectores en un espacio de dimensionalidad igual al tamaño del vocabulario.
+La similitud se calcula habitualmente mediante el coseno del ángulo entre los dos vectores (cosine similarity): sim(q,d) = (q · d) / (|q| · |d|) Esto permite ordenar los documentos por relevancia decreciente.
+El modelo es capaz de recuperar documentos que no contienen todos los términos de la consulta (a diferencia del Booleano estricto), siempre que los términos presentes tengan pesos suficientes.
+Limitaciones TF-IDF no modela de forma explícita la saturación de la frecuencia del término (un término que aparece 100 veces no es necesariamente 100 veces más importante que uno que aparece una vez) ni normaliza de manera robusta la longitud de los documentos.
+Estas limitaciones motivaron el desarrollo de BM25.
+Modelo Probabilístico BM25 (Okapi) Fundamento BM25 (Best Matching 25) pertenece a la familia de modelos probabilísticos de recuperación de información y constituye una evolución del modelo de probabilidad de relevancia de Robertson y Sparck Jones.
+Intenta responder a la pregunta: ¿Qué tan relevante es este documento para esta consulta? incorporando frecuencia del término, frecuencia documental, longitud del documento y longitud promedio de la colección Función de scoring La puntuación BM e tokens).
+avgdl es la longitud promedio de los documentos de la colección.
+k1 (típicamente 1.2 2.0) controla la saturación de la frecuencia del término.
+b (típicamente 0.75) controla la normalización por longitud del documento.
+idf(t) se calcula habitua arámetro b) y favorece términos raros (a través del IDF).
+Estas características lo convierten en el ranking por defecto de muchos motores de búsqueda modernos (Elasticsearch, Lucene, Whoosh, etc.).
+Métricas de evaluación en sistemas de Recuperación de Información La evaluación de sistemas de IR se basa en juicios de relevancia (relevance judgments): para un conjunto de consultas de prueba, se determina (manual o semiautomáticamente) qué documentos son relevantes.
+A partir de estos juicios se calculan métri ionales de ranking Para sistemas que producen ranking se emplean también: Precision@k: precisión considerando solo los primeros k resultados.
+Mean Average Precision (MAP): promedio de las precisiones en cada punto donde se recupera un documento relevante.
+nDCG (Normalized Discounted Cumulative Gain): considera tanto la posición como el grado de relevancia (útil cuando la relevancia es graduada).
+En el presente trabajo se adoptan como métricas principales Precisión, Recall y F1, calculadas sobre un conjunto controlado de consultas con juicios de relevancia, y se complementan con Precision@k cuando se analiza el ranking de los métodos TF-IDF y BM25.
+Fundamentos estadísticos para la comparación de métodos Dado que se comparan tres métodos sobre el mismo conjunto de consultas, es necesario determinar si las diferencias observadas en las métricas son estadísticamente significativas o pueden atribuirse al azar.
+Cuando las métricas por consulta no siguen una distribución normal o el tamaño muestral es moderado, se recomiendan pruebas no paramétricas: Prueba de Friedman: contraste global de diferencias entre más de dos métodos emparejados (mismas consultas).
+Prueba de Wilcoxon signed-rank o prueba de Nemenyi como post-hoc para comparaciones por pares.
+Intervalos de confianza bootstrap para las diferencias de medias.
+La hipótesis nula general del estudio establece que no existen diferencias significativas en la efectividad entre Booleano, TF-IDF y BM25.
+El rechazo de esta hipótesis, junto con el análisis de las magnitudes de las diferencias, permitirá determinar el método de mejor desempeño en el corpus de trabajos de grado de Informática de la UMSA.
+Marco conceptual Los conceptos centrales que articulan la investigación son: Corpus documental: colección de trabajos de grado (tesis y proyectos) de la Carrera de Informática de la UMSA, representados por su texto completo o por campos semánticamente ricos (título, resumen, palabras clave, cuerpo).
+Consulta de prueba: necesidad de información formulada en lenguaje natural o como expresión booleana, asociada a un conjunto de documentos relevantes (gold standard).
+Juicio de relevancia: valoración (binaria o graduada) de si un documento recuperado es pertinente para la consulta.
+Efectividad: capacidad del método para recuperar documentos relevantes, medida a través de precisión, recall y F1.
+Prototipo experimental: sistema de software que implementa los tres métodos sobre el mismo corpus, permite la captura de juicios de relevancia y almacena los resultados para el análisis estadístico.
+Metodologías, herramientas y tecnologías relacionadas Metodología de desarrollo del prototipo Se adopta Scrum como marco ágil de desarrollo, complementado con el lenguaje de modelado UWE (UML-based Web Engineering) para el diseño de la aplicación web.
+Los artefactos de modelado incluyen diagramas de casos de uso, diagramas de clases, modelo entidad-relación y diagramas de secuencia de los flujos principales (ingesta de PDFs, búsqueda y registro de juicios de relevancia).
+Stack tecnológico propuesto Lenguaje principal: Python 3.11+ (ecosistema maduro para IR y NLP).
+Extracción de texto de PDF: pdfplumber / PyMuPDF (fitz) / pypdf.
+Preprocesamiento y NLP: spaCy (modelo es_core_news_md o lg), NLTK para stopwords y stemming/lemmatización.
+Implementación de ranking: rank_bm25 (BM25Okapi), scikit-learn (TfidfVectorizer + cosine_similarity), implementación propia del índice invertido y operadores booleanos.
+Almacenamiento: PostgreSQL 15+ (con extensión pg_trgm o full-text search nativo como apoyo;
+el ranking principal se realiza en la capa de aplicación).
+Interfaz de usuario: Streamlit (prototipo rápido y centrado en experimentación) o FastAPI + frontend ligero.
+Análisis estadístico: scipy.stats, pandas, matplotlib / seaborn.
+Control de versiones y reproducibilidad: Git + requirements.txt / poetry + scripts de evaluación automatizados.
+Antecedentes locales relevantes Tres trabajos de la propia Carrera de Informática de la UMSA constituyen antecedentes directos: Mendoza (2009): agentes móviles para recuperación semántica basada en Dublin Core sobre el repositorio de tesis;
+mejora de precisión respecto al modelo vectorial.
+Quispe (2010): enriquecimiento del modelo de espacio vectorial mediante ontología de dominio;
+demuestra la frontera entre recuperación léxica y semántica.
+Ticonipa (2016): criterios multidimensionales de evaluación de motores de búsqueda web en Ciencias de la Computación;
+aporta marco metodológico de evaluación y uso de precisión/recall.
+El presente estudio se sitúa en la línea de evaluación experimental cuantitativa de métodos de ranking sobre el repositorio local, aportando la comparación directa y controlada de Booleano, TF-IDF y BM25, que no fue realizada en los trabajos anteriores.

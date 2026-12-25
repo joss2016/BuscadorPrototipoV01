@@ -1,0 +1,966 @@
+===============================================================================
+PROYECTO: Prototipo de búsqueda de trabajos de grado
+SISTEMA: Comparación de los métodos Booleano, TF-IDF y BM25
+TESIS: Evaluación comparativa de los métodos Booleano, TF-IDF y BM25 para
+       la búsqueda de trabajos de grado de la Carrera de Informática
+       de la UMSA
+
+DOCUMENTO: GUÍA COMPLETA DEL BUSCADOR
+ARCHIVO: ejemplos/sprint03/GUIA_DEL_BUSCADOR.txt
+VERSIÓN: 1.0
+FECHA: 11/12/2026
+
+PROPÓSITO:
+    Explicar, paso a paso y con valores verificables, cómo el prototipo
+    procesa una consulta desde que el usuario pulsa "Buscar" hasta que
+    obtiene métricas y resultados estadísticos.
+
+    Sirve para tres cosas:
+        1. Comprender el funcionamiento interno del sistema.
+        2. Defender el diseño ante el jurado.
+        3. Servir de base para el capítulo de metodología de la tesis.
+
+DOCUMENTOS RELACIONADOS:
+    ejemplos/sprint03/salida_traza.txt   Traza con valores reales.
+    ejemplos/sprint03/GUIA_DEL_BUSCADOR.txt  Este documento.
+
+CÓMO REGENERAR LA TRAZA:
+    .venv\\Scripts\\python.exe ejemplos/generar_ejemplo_trazado.py
+===============================================================================
+
+
+================================================================================
+PARTE 1. QUÉ OCURRE CUANDO PULSAS "BUSCAR"
+================================================================================
+
+La respuesta corta:
+
+    Texto  ->  normalización  ->  índice invertido  ->  tres motores
+          ->  resultados ordenados  ->  registro en la base
+          ->  evaluación del usuario  ->  métricas  ->  estadística
+
+La respuesta larga, paso a paso:
+
+    PASO 1. El usuario escribe una consulta y pulsa Buscar.
+            La ruta POST /busqueda la recibe (apps/web/routes_busqueda.py).
+
+    PASO 2. Se comprueba que exista usuario y que el repositorio tenga
+            documentos con texto indexado.
+
+    PASO 3. Se ejecuta ejecutar_busqueda_comparativa() (comparador.py):
+            3.1 Carga los documentos de la base con su
+                texto_busqueda_combinado (ya normalizado al guardarlos).
+            3.2 Construye UN índice invertido, una sola vez.
+            3.3 Instancia los tres motores compartiendo ese índice.
+            3.4 Ejecuta cada motor por separado, midiendo su tiempo.
+
+    PASO 4. Se registra la consulta en la tabla consultas, con todos sus
+            parámetros (para que el experimento sea reproducible).
+
+    PASO 5. Se guardan los resultados de los tres métodos en
+            resultados_busqueda, con posición y puntaje.
+
+    PASO 6. La interfaz muestra tres columnas: Booleano, TF-IDF y BM25.
+
+    PASO 7. El usuario evalúa la relevancia de cada documento (1 a 10).
+            Cada evaluación recalcula y guarda las métricas de la consulta.
+
+    PASO 8. En el panel de métricas se agregan los promedios y se ejecuta
+            el contraste estadístico.
+
+DETALLE IMPORTANTE:
+    Los pasos 1 a 6 ocurren en cada búsqueda. Los pasos 7 y 8 dependen
+    de que el usuario evalúe. Sin juicios de relevancia no hay métricas,
+    porque no existe una "respuesta correcta" contra la cual comparar.
+
+
+================================================================================
+PARTE 2. PREPROCESAMIENTO
+================================================================================
+
+Es la etapa que convierte texto libre en términos comparables. Es
+IDÉNTICA para los tres métodos. Si difiriera, la comparación no sería
+válida.
+
+--------------------------------------------------------------------------------
+2.1. Normalización
+--------------------------------------------------------------------------------
+
+Entrada:   "Redes Neuronales: Aprendizaje Profundo (2020)"
+Salida:    "redes neuronales aprendizaje profundo 2020"
+
+Se aplican cuatro reglas en este orden:
+
+    1. Descomposición Unicode NFD y eliminación de marcas diacríticas.
+         "clasificación" -> "clasificacion"
+         "ñ" se convierte en "n"
+
+    2. Conversión a minúsculas.
+         "REDES" -> "redes"
+
+    3. Reemplazo por espacio de todo carácter que no sea letra, dígito
+       o guion.
+         "tf-idf" se conserva como "tf-idf"
+         "T.1526" se convierte en "t 1526"
+         Los paréntesis, comas y dos puntos desaparecen.
+
+    4. Colapso de espacios repetidos.
+
+¿POR QUÉ SE CONSERVA EL GUION?
+    Porque "tf-idf", "bm25" y "tcp-ip" son términos técnicos que pierden
+    significado si se separan.
+
+--------------------------------------------------------------------------------
+2.2. Tokenización
+--------------------------------------------------------------------------------
+
+Se divide el texto normalizado por espacios y se descartan los tokens
+de un solo carácter.
+
+    "redes neuronales aprendizaje profundo"
+    -> ["redes", "neuronales", "aprendizaje", "profundo"]
+
+Se descarta "a", "y", "o", etc. por longitud, no por ser stopwords.
+
+--------------------------------------------------------------------------------
+2.3. Eliminación de palabras vacías (stopwords)
+--------------------------------------------------------------------------------
+
+Se eliminan 100+ palabras sin valor discriminante:
+
+    de, del, la, las, el, los, y, o, no, para, con, sin, entre, sobre...
+
+Resultado:
+
+    "sistemas de informacion para la gestion"
+    -> ["sistemas", "informacion", "gestion"]
+
+PUNTO CRÍTICO PARA LA CONSULTA:
+    "y", "o" y "no" SON palabras vacías. Se eliminan del texto indexado
+    de los documentos y del texto de la consulta en TF-IDF y BM25.
+
+    El motor Booleano las intercepta ANTES de la eliminación y las
+    interpreta como operadores. Este es el fundamento de la Parte 9.
+
+--------------------------------------------------------------------------------
+2.4. Reducción morfológica (SOLO en la consulta)
+--------------------------------------------------------------------------------
+
+Los documentos se indexan con los términos COMPLETOS.
+La consulta se REDUCE para alcanzar variantes.
+
+    redes            -> rede
+    neuronales       -> neuronale
+    sistemas         -> sistema
+    informacion      -> informa
+    clasificacion    -> clasifica
+    convolucionales  -> convolucionale
+    datos            -> datos  (no se reduce: menos de 5 letras)
+
+Reglas aplicadas (en orden):
+    -amientos, -imientos, -amiento, -imiento
+    -aciones, -ciones
+    -mente, -idad
+    -ivo, -iva, -icos, -icas, -ico, -ica
+    -cion
+    -s (plural, con raíz de al menos 4 caracteres)
+
+ADVERTENCIA QUE DEBE FIGURAR EN LA TESIS:
+    "redes" -> "rede" no es una palabra del español. Lo importante no es
+    que la raíz sea morfológicamente correcta, sino que sea ESTABLE:
+    todas las formas del mismo lexema se reducen igual.
+
+--------------------------------------------------------------------------------
+2.5. El puente entre consulta y documento
+--------------------------------------------------------------------------------
+
+Como los documentos conservan "redes" y la consulta tiene "rede", se
+necesita un mecanismo de compatibilidad. Lo resuelve
+obtener_posting_compatible() (apps/busqueda/base.py):
+
+    1. Si el término existe literal en el índice, se usa directamente.
+    2. Si no existe, se buscan los términos del índice que:
+         - empiezan por el término de la consulta, o
+         - comparten sus primeros 4 caracteres.
+
+    "rede" -> encuentra "redes"
+    "neuronale" -> encuentra "neuronales"
+    "informa" -> encuentra "informacion", "informaciones"
+
+Se suman las frecuencias de todos los términos compatibles.
+
+ESTO ES PARTE DEL MODELO Y DEBE DECLARARSE:
+    No es un detalle de implementación. Es una decisión que afecta a los
+    resultados y que el jurado puede preguntar. Se aplica igual a los
+    tres métodos, por lo que no favorece a ninguno.
+
+
+================================================================================
+PARTE 3. EL ÍNDICE INVERTIDO
+================================================================================
+
+Es la estructura central. Se construye UNA vez por consulta y se
+comparte entre los tres motores.
+
+ESTRUCTURA:
+
+    índice[termino] = { id_documento: frecuencia }
+
+EJEMPLO (5 documentos de la traza):
+
+    índice["redes"]       = {1: 1, 2: 1, 3: 1}
+    índice["neuronales"]  = {1: 1}
+    índice["aprendizaje"] = {1: 1}
+    índice["computadoras"]= {2: 1}
+    índice["convolucionales"] = {3: 1}
+    ...
+
+Y las longitudes:
+
+    longitudes[id_documento] = cantidad de términos útiles del documento
+
+    d1: 6 términos
+    d2: 7 términos
+    d3: 6 términos
+    d4: 6 términos
+    d5: 6 términos
+
+    avgdl = 31 / 5 = 6.2 términos
+
+¿POR QUÉ NO SE USA UN ÍNDICE DE POSTGRESQL?
+    Porque el objetivo específico de la tesis es IMPLEMENTAR el
+    prototipo. Delegar el ranking a PostgreSQL (ts_rank) o a
+    Elasticsearch ocultaría el algoritmo y haría imposible defender que
+    los métodos fueron implementados y comparados por el investigador.
+
+¿ES UNA "MATRIZ"?
+    Conceptual y matemáticamente, sí: el modelo vectorial de TF-IDF
+    representa documentos y consultas como vectores. En la práctica se
+    implementa como un índice invertido, que es la forma eficiente de
+    almacenar esa matriz dispersa (la mayoría de las celdas son cero,
+    porque cada documento contiene solo una pequeña parte del
+    vocabulario). Un repositorio de 1000 documentos con 5000 términos
+    tendría una matriz de 5.000.000 de celdas, de las que solo unas
+    pocas miles tienen valor. El índice invertido guarda solo las
+    celdas con valor.
+
+
+================================================================================
+PARTE 4. MOTOR BOOLEANO
+================================================================================
+
+--------------------------------------------------------------------------------
+4.1. Idea del modelo
+--------------------------------------------------------------------------------
+
+Un documento CUMPLE o NO CUMPLE la expresión lógica. No hay grados.
+No hay ranking.
+
+--------------------------------------------------------------------------------
+4.2. Operadores reconocidos
+--------------------------------------------------------------------------------
+
+    AND   (o Y)     intersección: deben aparecer ambos términos
+    OR    (o O)     unión: basta uno
+    NOT   (o NO)    exclusión
+
+Símbolos equivalentes:
+
+    +  o  &&   -> AND
+    |  o  ||   -> OR
+    -          -> NOT
+
+--------------------------------------------------------------------------------
+4.3. Operador por defecto: OR
+--------------------------------------------------------------------------------
+
+Es el selector que aparece en la interfaz junto al cuadro de texto.
+
+Si el usuario escribe "redes neuronales" sin operadores, se aplica OR:
+recupera los documentos que contienen "redes" O "neuronales".
+
+¿POR QUÉ OR Y NO AND?
+    Con AND estricto, la mayoría de las consultas devolvería muy pocos
+    documentos. El recall sería casi siempre cero y no se podría
+    comparar con TF-IDF y BM25, que siempre devuelven hasta 10.
+    OR produce conjuntos de tamaño comparable.
+
+¿CUÁNDO CONVIENE AND?
+    Cuando el usuario quiere precisión: "solo quiero documentos que
+    hablen de AMBAS cosas".
+
+El operador elegido queda registrado en consultas.parametros_booleano
+para que el experimento sea reproducible.
+
+--------------------------------------------------------------------------------
+4.4. Traza con el corpus de ejemplo
+--------------------------------------------------------------------------------
+
+Consulta: "redes neuronales"
+
+Análisis:
+    TERMINO "rede"
+    TERMINO "neuronale"
+
+Conjuntos:
+    "rede"      -> {d1, d2, d3}
+    "neuronale" -> {d1}
+
+Aplicación (OR):
+    {d1, d2, d3}  UNION  {d1}  =  {d1, d2, d3}
+
+Resultado ordenado:
+
+    1. d1  puntaje 2.0  cobertura 33.33%
+    2. d3  puntaje 1.0  cobertura 16.67%
+    3. d2  puntaje 1.0  cobertura 14.29%
+
+La misma consulta con operadores explícitos:
+
+    "redes y neuronales"     -> [d1]        (AND: ambos términos)
+    "redes o neuronales"     -> [d1, d3, d2] (OR)
+    "redes no neuronales"    -> [d3, d2]     (tienen redes, no neuronales)
+
+--------------------------------------------------------------------------------
+4.5. El problema del orden
+--------------------------------------------------------------------------------
+
+El modelo booleano NO define un ranking. Pero la interfaz necesita
+mostrar una columna ordenada. La solución adoptada:
+
+    1. Cantidad de términos de la consulta presentes (mayor a menor).
+    2. A igual cantidad, COBERTURA del documento:
+           cobertura = coincidencias / |d|
+       Un documento corto que contiene ambos términos es más específico
+       que uno largo.
+    3. Identificador, para que el orden sea determinista.
+
+El puntaje mostrado es la cantidad de términos coincidentes, que es el
+valor propio del modelo. La cobertura aparece en el detalle (tooltip).
+
+ADVERTENCIA:
+    Este orden es una DECISIÓN DEL PROTOTIPO, no una propiedad del
+    modelo booleano. Debe declararse así en la tesis.
+
+
+================================================================================
+PARTE 5. MOTOR TF-IDF
+================================================================================
+
+--------------------------------------------------------------------------------
+5.1. Idea del modelo
+--------------------------------------------------------------------------------
+
+Cada documento es un vector. La consulta también. Se mide el ángulo
+entre ambos vectores: la similitud coseno.
+
+    Un término que aparece MUCHO en un documento pesa más (TF).
+    Un término que aparece en MUCHOS documentos pesa menos (IDF),
+    porque no discrimina.
+
+--------------------------------------------------------------------------------
+5.2. Fórmulas
+--------------------------------------------------------------------------------
+
+    tf(t,d)  = f(t,d) / |d|
+    idf(t)   = ln( (N + 1) / (df(t) + 1) ) + 1
+    peso     = tf * idf
+    sim(q,d) = (q · d) / (|q| * |d|)
+
+    N = número de documentos del repositorio
+    df(t) = número de documentos que contienen t
+
+--------------------------------------------------------------------------------
+5.3. Por qué el IDF es suavizado
+--------------------------------------------------------------------------------
+
+La fórmula clásica es log(N / df). Tiene dos problemas:
+
+    1. Si un término aparece en TODOS los documentos (df = N),
+       log(1) = 0: el término no pesa nada.
+    2. Si df = 0, hay división por cero.
+
+La variante suavizada ln((N+1)/(df+1)) + 1 resuelve ambos casos y
+mantiene el término con un peso mínimo útil.
+
+--------------------------------------------------------------------------------
+5.4. Traza con el corpus de ejemplo
+--------------------------------------------------------------------------------
+
+N = 5
+
+IDF de cada término de la consulta:
+
+    "rede":       df = 3
+                  idf = ln((5+1)/(3+1)) + 1
+                      = ln(1.5) + 1
+                      = 0.405465 + 1
+                      = 1.405465
+
+    "neuronale":  df = 1
+                  idf = ln((5+1)/(1+1)) + 1
+                      = ln(3) + 1
+                      = 1.098612 + 1
+                      = 2.098612
+
+OBSERVACIÓN: "neuronale" tiene mayor IDF porque es más raro. Un término
+raro discrimina más que uno común.
+
+Peso TF-IDF en el documento d1 (6 términos):
+
+    "rede":       f=1, tf = 1/6 = 0.166667
+                  peso = 0.166667 * 1.405465 = 0.234244
+
+    "neuronale":  f=1, tf = 1/6 = 0.166667
+                  peso = 0.166667 * 2.098612 = 0.349769
+
+Norma de la consulta:
+
+    |q| = sqrt(1.405465² + 2.098612²)
+        = sqrt(1.975333 + 4.404173)
+        = sqrt(6.379506)
+        = 2.525768
+
+Similitud con d1:
+
+    producto escalar = 1.405465 * 0.234244 + 2.098612 * 0.349769
+                     = 0.329222 + 0.734029
+                     = 1.063251
+
+    |d1| = 0.816432
+
+    sim = 1.063251 / (2.525768 * 0.816432)
+        = 1.063251 / 2.062003
+        = 0.515640
+
+Resultado ordenado por similitud descendente:
+
+    1. d1  sim 0.515640
+    2. d3  sim 0.159678
+    3. d2  sim 0.136896
+
+Los documentos con similitud cero no se devuelven.
+
+--------------------------------------------------------------------------------
+5.5. Decisión: TF lineal, sin logaritmo
+--------------------------------------------------------------------------------
+
+Existen variantes con log-TF: 1 + ln(f). El prototipo usa la frecuencia
+RELATIVA lineal porque:
+
+    1. Es la definición clásica de TF-IDF que figura en la bibliografía.
+    2. Hace más claro el contraste con BM25, que SÍ satura la frecuencia.
+
+
+================================================================================
+PARTE 6. MOTOR BM25
+================================================================================
+
+--------------------------------------------------------------------------------
+6.1. Idea del modelo
+--------------------------------------------------------------------------------
+
+BM25 es un modelo probabilístico. Estima la probabilidad de que un
+documento sea relevante para la consulta.
+
+Se diferencia de TF-IDF en dos puntos:
+
+    1. SATURACIÓN DE LA FRECUENCIA.
+       TF-IDF: duplicar la frecuencia duplica el peso.
+       BM25:   pasar de 1 a 2 apariciones importa mucho;
+               de 10 a 11, casi nada.
+
+    2. NORMALIZACIÓN SUAVE POR LONGITUD.
+       TF-IDF divide directamente por |d|.
+       BM25 aplica (1 - b + b*|d|/avgdl), que penaliza los documentos
+       largos de forma gradual.
+
+--------------------------------------------------------------------------------
+6.2. Fórmulas
+--------------------------------------------------------------------------------
+
+                     f(t,d) * (k1 + 1)
+    BM25 = Σ idf * -------------------------------------------
+                    f(t,d) + k1 * (1 - b + b * |d| / avgdl)
+
+    idf(t) = ln( (N - df + 0.5) / (df + 0.5) + 1 )
+
+    k1 = 1.5   (saturación de la frecuencia)
+    b  = 0.75  (normalización por longitud)
+    avgdl = longitud promedio de los documentos
+
+--------------------------------------------------------------------------------
+6.3. Por qué se suma 1 dentro del logaritmo
+--------------------------------------------------------------------------------
+
+Con la fórmula ln((N-df+0.5)/(df+0.5)), un término que aparece en más
+de la mitad del repositorio obtiene un IDF NEGATIVO. Eso haría que
+coincidir con ese término REDUJERA el puntaje, lo que es contraintuitivo.
+
+Al sumar 1 dentro del logaritmo, el IDF siempre es positivo.
+
+--------------------------------------------------------------------------------
+6.4. Traza con el corpus de ejemplo
+--------------------------------------------------------------------------------
+
+N = 5, avgdl = 6.2, k1 = 1.5, b = 0.75
+
+IDF:
+
+    "rede":       df = 3
+                  idf = ln((5-3+0.5)/(3+0.5) + 1)
+                      = ln(2.5/3.5 + 1)
+                      = ln(1.714286)
+                      = 0.538997
+
+    "neuronale":  df = 1
+                  idf = ln((5-1+0.5)/(1+0.5) + 1)
+                      = ln(4.5/1.5 + 1)
+                      = ln(4)
+                      = 1.386294
+
+Contribución en d1 (f=1, |d|=6):
+
+    normalización = 1 - 0.75 + 0.75 * (6/6.2)
+                  = 0.25 + 0.725806
+                  = 0.975806
+
+    factor = (1 * 2.5) / (1 + 1.5 * 0.975806)
+           = 2.5 / 2.463710
+           = 1.014729
+
+    aporte = 0.538997 * 1.014729 = 0.546937
+
+Contribución de "neuronale" en d1:
+
+    factor = 2.5 / 2.463710 = 1.014729
+    aporte = 1.386294 * 1.014729 = 1.406712
+
+Puntaje total de d1:
+
+    0.546937 + 1.406712 = 1.953649
+
+Resultado ordenado:
+
+    1. d1  BM25 1.953649
+    2. d3  BM25 0.533361
+    3. d2  BM25 0.474645
+
+--------------------------------------------------------------------------------
+6.5. Ejemplo del efecto de saturación
+--------------------------------------------------------------------------------
+
+Documento A: "redes" aparece 1 vez en 4 términos.
+Documento B: "redes" aparece 20 veces en 40 términos.
+
+Con TF-IDF (frecuencia relativa):
+    tf(A) = 1/4  = 0.25
+    tf(B) = 20/40 = 0.50  -> el doble de peso
+
+Con BM25:
+    factor(A) = 2.5 / (1 + 1.5*(1-0.75+0.75*4/avgdl))
+    factor(B) = 2.5 / (20 + 1.5*(1-0.75+0.75*40/avgdl))
+
+Con avgdl = 20:
+    A: 2.5 / (1 + 1.5*0.9)   = 2.5 / 2.35 = 1.0638
+    B: 2.5 / (20 + 1.5*1.75) = 2.5 / 22.625 = 0.1105
+
+BM25 da MENOS peso a B, aunque tiene más apariciones absolutas, porque
+su frecuencia relativa no es mucho mayor y el documento es el doble de
+largo. Esto es precisamente el comportamiento que BM25 busca.
+
+
+================================================================================
+PARTE 7. MÉTRICAS
+================================================================================
+
+--------------------------------------------------------------------------------
+7.1. De dónde sale la "respuesta correcta"
+--------------------------------------------------------------------------------
+
+Ningún método sabe qué documentos son relevantes: eso solo lo sabe el
+usuario. Por eso el prototipo pide evaluar cada documento de 1 a 10.
+
+    >= 7  -> relevante
+    < 7   -> no relevante
+
+El umbral es configurable y se registra con cada consulta.
+
+--------------------------------------------------------------------------------
+7.2. Los tres conjuntos
+--------------------------------------------------------------------------------
+
+    R    = documentos recuperados por el método
+    Rel  = documentos relevantes según el usuario
+
+    VP = R ∩ Rel   verdaderos positivos
+    FP = R - Rel   falsos positivos
+    FN = Rel - R   falsos negativos
+
+--------------------------------------------------------------------------------
+7.3. Fórmulas
+--------------------------------------------------------------------------------
+
+    Precisión = VP / (VP + FP)    de lo que traje, ¿cuánto sirve?
+    Recall    = VP / (VP + FN)    de lo que servía, ¿cuánto traje?
+    F1        = 2 * P * R / (P + R)   equilibrio entre ambas
+
+--------------------------------------------------------------------------------
+7.4. Traza con el corpus de ejemplo
+--------------------------------------------------------------------------------
+
+Juicios del usuario:
+
+    d1: 9  -> relevante
+    d2: 2  -> no relevante
+    d3: 8  -> relevante
+    d4: 1  -> no relevante
+    d5: 3  -> no relevante
+
+Rel = {d1, d3}
+
+BOOLEANO recupera {d1, d2, d3}:
+
+    VP = {d1, d3} -> 2
+    FP = {d2}     -> 1
+    FN = {}       -> 0
+
+    Precisión = 2 / (2 + 1) = 0.666667
+    Recall    = 2 / (2 + 0) = 1.000000
+    F1        = 2*0.666667*1.0 / (0.666667+1.0) = 0.800000
+
+TF-IDF recupera {d1, d3, d2} (mismos documentos):
+
+    Mismas métricas: P = 0.666667, R = 1.0, F1 = 0.8
+
+BM25 recupera {d1, d3, d2}:
+
+    Mismas métricas: P = 0.666667, R = 1.0, F1 = 0.8
+
+OBSERVACIÓN IMPORTANTE:
+    Si los tres métodos recuperan los MISMOS documentos, las métricas
+    son idénticas. Esto es correcto: los métodos se diferencian en el
+    ORDEN y en la CANTIDAD de documentos que devuelven con un límite.
+    Con un límite de 10 y solo 5 documentos, todos devuelven todo.
+
+    En el repositorio real (62 documentos) la diferencia aparece cuando
+    el límite corta: cada método deja fuera documentos distintos.
+
+--------------------------------------------------------------------------------
+7.5. Casos especiales
+--------------------------------------------------------------------------------
+
+SIN RECUPERADOS:
+    Precisión = 0 (por convención).
+
+SIN RELEVANTES CONOCIDOS:
+    Recall y F1 = NO CALCULABLE (None), no cero.
+    Si no hay relevantes, el problema es del conjunto de evaluación,
+    no del método. Poner cero castigaría al método injustamente.
+
+--------------------------------------------------------------------------------
+7.6. Promedio: media macro
+--------------------------------------------------------------------------------
+
+Cada CONSULTA aporta un dato al promedio, no cada documento.
+
+    Consultas con F1 de BM25: 0.80, 0.67, 0.75
+    Media = (0.80 + 0.67 + 0.75) / 3 = 0.74
+
+Se promedian solo las consultas en las que la métrica es calculable.
+Una consulta sin relevantes no entra en el promedio de recall.
+
+
+================================================================================
+PARTE 8. ESTADÍSTICA
+================================================================================
+
+--------------------------------------------------------------------------------
+8.1. La pregunta
+--------------------------------------------------------------------------------
+
+    ¿Las diferencias observadas entre métodos son reales o producto
+    del azar?
+
+--------------------------------------------------------------------------------
+8.2. Unidad de análisis: la consulta
+--------------------------------------------------------------------------------
+
+NO el documento. Los tres métodos se aplican sobre las MISMAS
+consultas. Si se usara el documento, los datos no serían independientes
+(el mismo documento aparece en los tres métodos) y la prueba sería
+inválida.
+
+--------------------------------------------------------------------------------
+8.3. Friedman
+--------------------------------------------------------------------------------
+
+Prueba no paramétrica para medidas repetidas con 3 o más condiciones.
+
+    H0: los tres métodos tienen el mismo desempeño medio.
+    H1: al menos uno difiere.
+
+POR QUÉ NO ANOVA:
+    Las métricas están acotadas en [0, 1] y con 20 a 50 consultas no se
+    puede suponer normalidad. Friedman no la exige.
+
+--------------------------------------------------------------------------------
+8.4. Wilcoxon
+--------------------------------------------------------------------------------
+
+Solo se ejecuta si Friedman resulta significativo. Compara por pares:
+
+    BM25 vs TF-IDF
+    BM25 vs Booleano
+    TF-IDF vs Booleano
+
+--------------------------------------------------------------------------------
+8.5. Ajuste de Holm-Bonferroni
+--------------------------------------------------------------------------------
+
+Con 3 pruebas simultáneas, el riesgo de falso positivo se multiplica.
+Holm-Bonferroni lo controla:
+
+    1. Ordenar los p-valores de menor a mayor.
+    2. Multiplicar el i-ésimo por (m - i), con i desde 0.
+    3. Retropropagar el máximo (para que el ajuste sea monotónico).
+    4. Truncar en 1.
+
+EJEMPLO:
+    p originales: [0.001, 0.02, 0.04]
+    ordenados:    0.001 (x3 = 0.003)
+                  0.02  (x2 = 0.040)
+                  0.04  (x1 = 0.040)
+    ajustados:  [0.003, 0.040, 0.040]
+
+--------------------------------------------------------------------------------
+8.6. Traza con datos de ejemplo
+--------------------------------------------------------------------------------
+
+F1 de 8 consultas:
+
+    Booleano: 0.30 0.42 0.38 0.35 0.40 0.28 0.45 0.33
+    TF-IDF:   0.48 0.55 0.52 0.50 0.53 0.45 0.58 0.51
+    BM25:     0.72 0.80 0.76 0.78 0.81 0.70 0.85 0.74
+
+Friedman:
+
+    estadístico chi-cuadrado = 16.000000
+    grados de libertad       = 2
+    n (consultas)            = 8
+    p-valor                  = 0.000335
+    alpha                    = 0.05
+
+    RESULTADO: diferencia significativa (p < alpha)
+
+Wilcoxon BM25 vs TF-IDF:
+
+    diferencias (BM25 - TFIDF) en las 8 consultas:
+        0.24 0.25 0.24 0.28 0.28 0.25 0.27 0.23
+
+    Todas positivas: BM25 siempre supera a TF-IDF.
+    p-valor muy pequeño -> diferencia significativa.
+
+Interpretación orientativa:
+    Friedman confirma que los métodos no rinden igual.
+    Wilcoxon confirma que BM25 supera a TF-IDF y a Booleano.
+    El orden observado es BM25 > TF-IDF > Booleano, que coincide con la
+    hipótesis planteada.
+
+--------------------------------------------------------------------------------
+8.7. Advertencia sobre el tamaño de la muestra
+--------------------------------------------------------------------------------
+
+Con menos de 5 consultas, el contraste no es interpretable.
+Con pocas consultas, el p-valor de Wilcoxon pierde potencia.
+Se recomienda un mínimo de 20 a 30 consultas con juicios de relevancia.
+
+
+================================================================================
+PARTE 9. EL OPERADOR BOOLEANO Y LOS TRES MÉTODOS
+================================================================================
+
+--------------------------------------------------------------------------------
+9.1. La pregunta
+--------------------------------------------------------------------------------
+
+    ¿El operador booleano de la interfaz afecta a TF-IDF y BM25?
+
+--------------------------------------------------------------------------------
+9.2. La respuesta
+--------------------------------------------------------------------------------
+
+    NO.
+
+El operador es un PARÁMETRO EXCLUSIVO del motor Booleano.
+TF-IDF y BM25 no son modelos booleanos: no aceptan expresiones lógicas.
+Reciben una lista de términos y calculan un puntaje continuo.
+
+--------------------------------------------------------------------------------
+9.3. Demostración verificada
+--------------------------------------------------------------------------------
+
+Misma consulta, cuatro formas, tres métodos:
+
+    CONSULTA                BOOLEANO      TF-IDF        BM25
+    -----------------------------------------------------------------
+    "redes neuronales"      {1,2,3}       {1,3,2}       {1,3,2}
+    "redes y neuronales"    {1}           {1,3,2}       {1,3,2}
+    "redes o neuronales"    {1,2,3}       {1,3,2}       {1,3,2}
+    "redes no neuronales"   {2,3}         {1,3,2}       {1,3,2}
+
+TF-IDF y BM25 devuelven LO MISMO en las cuatro consultas.
+Booleano cambia según el operador.
+
+--------------------------------------------------------------------------------
+9.4. Por qué
+--------------------------------------------------------------------------------
+
+Porque en el preprocesamiento de TF-IDF y BM25, "y", "o" y "no" son
+PALABRAS VACÍAS y se eliminan antes de calcular:
+
+    procesar_texto("redes y neuronales")  -> ["redes", "neuronales"]
+    procesar_texto("redes o neuronales")  -> ["redes", "neuronales"]
+    procesar_texto("redes no neuronales") -> ["redes", "neuronales"]
+
+Las tres producen la misma lista de términos.
+
+El motor Booleano intercepta esas palabras ANTES de eliminarlas, porque
+las reconoce como operadores.
+
+--------------------------------------------------------------------------------
+9.5. Por qué esto es metodológicamente correcto
+--------------------------------------------------------------------------------
+
+    - Cada método debe operar según su propia definición.
+    - Booleano es un modelo de CONJUNTOS: cumple o no cumple.
+    - TF-IDF y BM25 son modelos de RANKING: puntúan y ordenan.
+
+La comparación es válida porque los tres parten del MISMO
+preprocesamiento y del MISMO índice. La única diferencia es el modelo
+de ranking, que es precisamente lo que la tesis evalúa.
+
+--------------------------------------------------------------------------------
+9.6. Recomendación para la interfaz
+--------------------------------------------------------------------------------
+
+El selector de operador es correcto, pero puede resultar confuso porque
+parece aplicarse a toda la búsqueda. Dos opciones:
+
+    OPCIÓN A (recomendada): mantener el selector, pero etiquetarlo
+    claramente:
+        "Operador del método Booleano: [OR / AND]"
+    y añadir una nota: "Afecta solo a la columna Booleano. TF-IDF y
+    BM25 siempre consideran todos los términos."
+
+    OPCIÓN B: quitar el selector y usar OR fijo, documentando la
+    decisión. Más simple para el usuario, pero pierde control.
+
+Se recomienda la OPCIÓN A: conserva la funcionalidad, aclara la
+confusión y no requiere cambiar el motor.
+
+--------------------------------------------------------------------------------
+9.7. Sobre escribir "y", "o", "no" en el cuadro de texto
+--------------------------------------------------------------------------------
+
+TU IDEA ES CORRECTA Y YA ESTÁ IMPLEMENTADA.
+
+    "redes y neuronales"   -> se interpreta como AND
+    "redes o neuronales"   -> se interpreta como OR
+    "redes no neuronales"  -> se interpreta como NOT
+
+También se aceptan "and", "or", "not" en inglés y los símbolos
++  &&  |  ||  -.
+
+Esto funciona en el motor Booleano. En TF-IDF y BM25 esas palabras se
+ignoran (son stopwords), como se explica en 9.4.
+
+IMPORTANTE — CORRECCIÓN APLICADA EN EL SPRINT 03:
+    Originalmente, "and", "or" y "not" NO figuraban en la lista de
+    palabras vacías, solo lo estaban "y", "o" y "no". Eso provocaba una
+    inconsistencia: en TF-IDF y BM25, la consulta "redes and neuronales"
+    buscaba el término literal "and" y contaminaba el resultado.
+
+    Se corrigió agregando "and", "or" y "not" a las stopwords. Ahora los
+    tres métodos ven la misma lista de términos y la única diferencia es
+    que el Booleano las intercepta antes como operadores.
+
+RECOMENDACIÓN PARA LA TESIS:
+    Si vas a usar consultas con operadores, declara en la metodología
+    que "y", "o" y "no" (y sus equivalentes and, or, not) se interpretan
+    como operadores lógicos SOLO en el método Booleano, y que en los
+    otros dos son palabras vacías que se descartan.
+
+
+================================================================================
+PARTE 10. RESUMEN EN UNA TABLA
+================================================================================
+
+    ETAPA             QUÉ HACE                      DATO QUE PRODUCE
+    ---------------------------------------------------------------------
+    Normalización     minúsculas, sin tildes        texto normalizado
+    Tokenización      divide en palabras            lista de tokens
+    Stopwords         quita palabras vacías         términos útiles
+    Stemming          reduce la consulta            raíces
+    Índice            termino -> {doc: frecuencia}  índice invertido
+    Longitudes        |d| de cada documento         longitudes, avgdl
+
+    BOOLEANO          operaciones de conjuntos      documentos que cumplen
+    TF-IDF            vector + coseno               similitud [0, 1]
+    BM25              probabilístico con k1, b      puntaje > 0
+
+    Relevancia        juicio del usuario 1-10       VP, FP, FN
+    Métricas          P, R, F1                      valores [0, 1]
+    Estadística       Friedman + Wilcoxon + Holm    p-valores
+
+
+================================================================================
+PARTE 11. PREGUNTAS FRECUENTES DEL JURADO
+================================================================================
+
+P. ¿Por qué no usaron Elasticsearch o Solr?
+R. Porque el objetivo específico es IMPLEMENTAR los métodos. Delegar el
+   ranking ocultaría el algoritmo y no permitiría atribuir los
+   resultados a la implementación propia.
+
+P. ¿La comparación es justa?
+R. Sí. Los tres motores comparten preprocesamiento, índice, documentos
+   y límite. Solo difiere la fórmula de ranking.
+
+P. ¿Por qué el Booleano ordena si no tiene ranking?
+R. Porque la interfaz necesita una columna ordenada. Se declara como
+   decisión del prototipo: cantidad de coincidencias, luego cobertura.
+
+P. ¿Por qué OR por defecto?
+R. Para que el Booleano devuelva conjuntos comparables a TF-IDF y BM25.
+   Con AND, el recall sería casi siempre cero.
+
+P. ¿El stemming no introduce sesgo?
+R. Se aplica igual a los tres métodos, por lo que no favorece a ninguno.
+   Está documentado y es reproducible.
+
+P. ¿Por qué Friedman y no ANOVA?
+R. Métricas acotadas en [0,1] y muestras pequeñas: no se puede suponer
+   normalidad. Friedman no la exige.
+
+P. ¿Por qué Holm y no Bonferroni?
+R. Holm controla el error tipo I igual que Bonferroni pero es más
+   potente (menos conservador).
+
+P. ¿El recall es absoluto?
+R. No. Es relativo al conjunto evaluado. Debe declararse.
+
+P. ¿Qué pasa si dos documentos son el mismo trabajo?
+R. El prototipo los detecta por hash, código de biblioteca y huella de
+   metadatos, y bloquea el duplicado. Un documento repetido alteraría
+   VP, FP y FN.
+
+P. ¿Los datos de Excel incompletos no distorsionan?
+R. Sí, y por eso se marcan INCOMPLETOS y se documenta: su texto
+   combinado es más corto, lo que afecta a la normalización por longitud
+   de TF-IDF y BM25.
+
+
+================================================================================
+FIN DE LA GUÍA
+================================================================================
